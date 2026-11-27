@@ -136,8 +136,15 @@
   <div id="finalSignArea" class="hidden bg-white p-4 rounded-2xl border border-emerald-300 space-y-3">
     <p class="text-sm font-bold">Assinar o serviço pronto</p>
     <p class="text-xs text-slate-700">Confira as fotos do serviço finalizado acima. Se estiver tudo certo, digite seu nome e assine.</p>
+    <p id="finalAviso" class="hidden text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2">Orçamento já assinado. Aguarde o profissional marcar o serviço como pronto para assinar aqui.</p>
     <input id="finalSignName" type="text" placeholder="Seu nome completo" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
     <button id="btnFinalSign" onclick="signFinal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Assinar serviço pronto</button>
+  </div>
+
+  <!-- SÓ ACRESCENTADO: aparece quando as 2 assinaturas estão prontas -->
+  <div id="assinaturaConcluida" class="hidden bg-emerald-50 border border-emerald-300 p-4 rounded-2xl text-center space-y-1">
+    <p class="text-base font-bold text-emerald-800">✅ Assinatura concluída</p>
+    <p class="text-xs text-slate-700">Documento assinado com sucesso. Você já pode baixar o PDF.</p>
   </div>
 
   <!-- ÚNICO CATÁLOGO NA PÁGINA DO CONTRATANTE: bloco de 2 produtos, rolando para o lado -->
@@ -161,17 +168,43 @@ let clientToken = null, currentContract = null, falando = false;
 
 function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function parseLista(v){ if(!v) return []; if(typeof v === 'string'){ try{ const p = JSON.parse(v); return Array.isArray(p) ? p : [v]; }catch(e){ return [v]; } } return Array.isArray(v) ? v : [v]; }
-// Junta TODAS as fotos do profissional, de todos os campos possíveis
+// Junta TODAS as fotos do profissional, de todos os campos possíveis + tabela contract_images
+function extrairUrl(v){
+  if(!v) return null;
+  if(typeof v === 'string') return v.trim();
+  if(typeof v === 'object') return (v.image_url || v.url || v.photo_url || v.src || '').trim() || null;
+  return null;
+}
 function todasFotos(c, tipo){
   if(!c) return [];
   let lista = [];
-  if(tipo === 'final'){ lista = lista.concat(parseLista(c.final_images), parseLista(c.final_photos)); }
-  else {
-    ['images','photos','service_images','fotos'].forEach(k => { lista = lista.concat(parseLista(c[k])); });
+  if(tipo === 'final'){
+    // FINAL / SERVIÇO PRONTO - todos os nomes possíveis que o painel pode salvar
+    ['final_images','final_photos','final_image','final_photo','finished_images','finished_photos','after_images','after_photos','delivery_images','entrega_images','entrega_fotos','service_final_images','service_final_photos','final_service_images','final_service_photos','final_contract_images','contract_images_final','photos_final','images_final','fotos_pronto','fotos_final'].forEach(k => {
+      parseLista(c[k]).forEach(v => { const u = extrairUrl(v); if(u) lista.push(u); });
+    });
+    if(c.final_image_url) lista.push(c.final_image_url);
+    if(c.final_photo_url) lista.push(c.final_photo_url);
+  } else {
+    // ORÇAMENTO - todas as fotos do orçamento
+    ['images','photos','service_images','fotos','contract_images','orcamento_images','orcamento_photos','budget_images','budget_photos','fotos_orcamento'].forEach(k => {
+      const arr = parseLista(c[k]);
+      arr.forEach(v => { const u = extrairUrl(v); if(u) lista.push(u); });
+    });
     if(c.image_url) lista.unshift(c.image_url);
     if(c.photo_url) lista.unshift(c.photo_url);
+    if(c.image_urls) parseLista(c.image_urls).forEach(v => { const u = extrairUrl(v); if(u) lista.push(u); });
   }
-  return [...new Set(lista.map(u => (u||'').trim()).filter(Boolean))];
+  return [...new Set(lista.filter(Boolean).map(u => String(u).trim()).filter(Boolean))];
+}
+function todasFotosServico(c){
+  if(!c) return [];
+  let lista = [];
+  // FOTOS DO SERVIÇO (meio do serviço / entrega) - todos os nomes possíveis
+  ['service_images','service_photos','service_image','service_photo','fotos_servico','fotos_do_servico','work_images','work_photos','delivery_images','entrega_images','entrega_fotos','service_delivery_images','mid_images','mid_photos','during_images'].forEach(k => {
+    parseLista(c[k]).forEach(v => { const u = extrairUrl(v); if(u) lista.push(u); });
+  });
+  return [...new Set(lista.filter(Boolean).map(u => String(u).trim()).filter(Boolean))];
 }
 function renderFotos(elId, fotos, countId){
   const gal = document.getElementById(elId); gal.innerHTML = '';
@@ -182,6 +215,7 @@ function renderFotos(elId, fotos, countId){
     const cap = document.createElement('figcaption'); cap.textContent = 'Foto ' + (i+1) + ' de ' + fotos.length + ' - prova do serviço'; cap.style.cssText = 'font-size:11px;color:#64748b;margin-top:4px;';
     fig.appendChild(im); fig.appendChild(cap); gal.appendChild(fig);
   });
+  if(!fotos.length){ gal.innerHTML = '<p class="col-span-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">Nenhuma foto chegou para este documento. O profissional precisa salvar de novo com a foto, ou rodar o SQL do banco abaixo.</p>'; }
   const cnt = document.getElementById(countId); if(cnt) cnt.textContent = fotos.length ? 'Total: ' + fotos.length + ' foto(s) no documento' : '';
 }
 function renderDoc(item, profName, profWhats){
@@ -220,8 +254,21 @@ function renderDoc(item, profName, profWhats){
   document.getElementById('finalNotes').textContent = item.final_notes || '';
   renderFotos('finalGallery', fim, 'finalFotoCount');
   document.getElementById('finalSignatureText').textContent = fassin ? 'Assinado por ' + item.final_signed_name + ' em ' + new Date(item.final_signed_at).toLocaleString('pt-BR') : 'Aguardando assinatura do cliente';
-  document.getElementById('clientSignArea').classList.toggle('hidden', signed);
-  document.getElementById('finalSignArea').classList.toggle('hidden', !(item.signed_at && pronto && !fassin));
+  // CAMPO DE ASSINAR SEMPRE VISÍVEL - não some mais
+  const elAssinar = document.getElementById('clientSignArea');
+  const elFinal = document.getElementById('finalSignArea');
+  const elConcluida = document.getElementById('assinaturaConcluida');
+  const btnFinal = document.getElementById('btnFinalSign');
+  const avisoFinal = document.getElementById('finalAviso');
+  if (!signed) {
+    elAssinar.classList.remove('hidden'); elFinal.classList.add('hidden'); elConcluida.classList.add('hidden');
+  } else if (!fassin) {
+    elAssinar.classList.add('hidden'); elFinal.classList.remove('hidden'); elConcluida.classList.add('hidden');
+    if (!pronto) { btnFinal.disabled = true; btnFinal.textContent = 'Aguarde o serviço pronto'; avisoFinal.classList.remove('hidden'); }
+    else { btnFinal.disabled = false; btnFinal.textContent = 'Assinar serviço pronto'; avisoFinal.classList.add('hidden'); }
+  } else {
+    elAssinar.classList.add('hidden'); elFinal.classList.add('hidden'); elConcluida.classList.remove('hidden');
+  }
 }
 async function carregarCatalogoBloco(){
   try{
@@ -242,6 +289,17 @@ async function carregar(){
   if(!clientToken){ document.querySelector('main').innerHTML = '<p class="text-center text-sm py-10">Link inválido.</p>'; return; }
   const { data, error } = await _supabase.rpc('get_public_contract', { p_token: clientToken });
   if(error || !data){ document.querySelector('main').innerHTML = '<p class="text-center text-sm py-10">Link inválido ou documento não encontrado.</p>'; return; }
+  // CORREÇÃO FOTO: se o contrato veio sem fotos, busca também na tabela contract_images (onde o profissional salva)
+  try{
+    let extra = [];
+    // tenta RPC extra, se existir
+    try{ const r = await _supabase.rpc('get_public_contract_images', { p_token: clientToken }); if(Array.isArray(r.data)) extra = extra.concat(r.data.map(extrairUrl)); }catch(e){}
+    // tenta tabela direta (se o RLS permitir anon)
+    try{ const r2 = await _supabase.from('contract_images').select('image_url').eq('contract_id', data.id); if(Array.isArray(r2.data)) extra = extra.concat(r2.data.map(x => x.image_url)); }catch(e){}
+    try{ const r3 = await _supabase.from('contract_images').select('image_url').eq('public_token', clientToken); if(Array.isArray(r3.data)) extra = extra.concat(r3.data.map(x => x.image_url)); }catch(e){}
+    extra = [...new Set(extra.filter(Boolean))];
+    if(extra.length){ data.contract_images = extra; if(!data.images || !data.images.length) data.images = extra; else data.images = [...new Set([...parseLista(data.images), ...extra])]; }
+  }catch(e){}
   renderDoc(data, data.prof_name, data.prof_whatsapp);
   carregarCatalogoBloco();
 }
@@ -262,7 +320,7 @@ async function signContract(){
   if(error){ alert('Não foi possível assinar: ' + error.message); return; }
   const { data } = await _supabase.rpc('get_public_contract', { p_token: clientToken });
   if(data) renderDoc(data, data.prof_name, data.prof_whatsapp);
-  alert('Documento assinado! Toque em Baixar em PDF para guardar sua cópia.');
+  alert('Assinatura concluída!');
 }
 async function signFinal(){
   const name = document.getElementById('finalSignName').value.trim();
@@ -271,7 +329,7 @@ async function signFinal(){
   if(error){ alert('Não foi possível assinar: ' + error.message); return; }
   const { data } = await _supabase.rpc('get_public_contract', { p_token: clientToken });
   if(data) renderDoc(data, data.prof_name, data.prof_whatsapp);
-  alert('Serviço pronto assinado!');
+  alert('Assinatura concluída!');
 }
 async function toDataUrl(u){ const blob = await (await fetch(u)).blob(); return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); }); }
 async function downloadPDF(){
@@ -279,15 +337,46 @@ async function downloadPDF(){
   const btn = document.getElementById('btnPdf'); const old = btn.textContent; btn.disabled = true; btn.textContent = 'Gerando PDF...';
   try{
     const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; document.head.appendChild(sc); await new Promise(r => sc.onload = r);
-    const clone = document.getElementById('printableArea').cloneNode(true);
-    clone.querySelectorAll('#blocoCatalogo, video').forEach(e => e.remove());
-    for(const im of Array.from(clone.querySelectorAll('#docGallery img, #finalGallery img'))){
-      try{ const bg = 'center/cover no-repeat url("' + await toDataUrl(im.src) + '")'; const tile = document.createElement('div'); tile.style.cssText = 'width:100%;height:230px;border-radius:12px;border:1px solid #e2e8f0;background:#f1f5f9 ' + bg + ';'; im.replaceWith(tile); }catch(e){}
+    const c = currentContract;
+    // PDF = documento completo: pega TODAS as fotos de TODOS os campos, sem duplicar
+    const orc = todasFotos(c, 'orcamento');
+    const servTodas = todasFotosServico(c);
+    const serv = servTodas.filter(u => !orc.includes(u));
+    const finTodas = todasFotos(c, 'final');
+    const fin = finTodas.filter(u => !orc.includes(u) && !serv.includes(u));
+    const todas = [...orc, ...serv, ...fin];
+    // Se por algum motivo as listas separadas vierem vazias mas contract_images tiver, usa tudo
+    let extraTodas = [];
+    if(!todas.length && Array.isArray(c.contract_images)) extraTodas = c.contract_images.map(extrairUrl).filter(Boolean);
+    const listaFinal = todas.length ? todas : extraTodas;
+    const orcPDF = listaFinal.length && !orc.length && !serv.length && !fin.length ? listaFinal : orc;
+    const servPDF = serv;
+    const finPDF = fin;
+    async function paraPDF(url){ try{ return await toDataUrl(url); }catch(e){ return url; } }
+    async function gridFotos(lista, titulo){
+      if(!lista.length) return '';
+      let imgs = '';
+      for(let i=0;i<lista.length;i++){
+        const d = await paraPDF(lista[i]);
+        imgs += '<div style="break-inside:avoid;margin:0;"><img src="' + d + '" style="width:100%;height:230px;object-fit:cover;border-radius:10px;border:1px solid #e2e8f0;display:block;"><p style="font-size:11px;color:#64748b;margin:4px 0 0;">' + titulo + ' - Foto ' + (i+1) + ' de ' + lista.length + ' - prova do serviço</p></div>';
+      }
+      return '<div style="margin-top:16px;break-inside:avoid;"><h3 style="font-size:14px;font-weight:800;color:#0f172a;text-transform:uppercase;margin:0 0 8px;">' + titulo + '</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' + imgs + '</div><p style="font-size:11px;color:#64748b;margin:6px 0 0;">Total: ' + lista.length + ' foto(s) nesta seção</p></div>';
     }
-    clone.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
-    clone.style.cssText = 'width:794px;max-width:794px;box-sizing:border-box;padding:28px;background:#fff;color:#0f172a;';
-    const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;'; holder.appendChild(clone); document.body.appendChild(holder);
-    await html2pdf().set({ margin: [10,10,10,10], filename: 'Orcamento-' + currentContract.id + '.pdf', image: { type: 'jpeg', quality: 0.92 }, html2canvas: { scale: 1.5, useCORS: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css','legacy'] } }).from(clone).save();
+    const assinOrc = c.signed_at ? 'Assinado por ' + esc(c.signed_name||'') + ' em ' + new Date(c.signed_at).toLocaleString('pt-BR') : 'Aguardando assinatura do cliente';
+    const assinFin = c.final_signed_at ? 'Assinado por ' + esc(c.final_signed_name||'') + ' em ' + new Date(c.final_signed_at).toLocaleString('pt-BR') : 'Aguardando assinatura do cliente';
+    const mats = c.materials ? String(c.materials).split(/,|\n/).map(s=>s.trim()).filter(Boolean).map(s=>'<li>'+esc(s)+'</li>').join('') : '';
+    const pdf = document.createElement('div');
+    pdf.style.cssText = 'width:794px;max-width:794px;box-sizing:border-box;padding:28px;background:#fff;color:#0f172a;font-family:Arial,Helvetica,sans-serif;';
+    pdf.innerHTML = '<div style="text-align:center;border-bottom:1px solid #e2e8f0;padding-bottom:12px;"><h2 style="font-size:19px;margin:0;">Orçamento e Termo de Serviço</h2><p style="font-size:13px;color:#64748b;margin:4px 0 0;">Código: #' + esc(String(c.id||'').toUpperCase()) + '</p><p style="font-size:13px;margin:4px 0 0;">ZapGarantia</p></div>'
+      + '<div style="margin-top:14px;font-size:13px;line-height:1.6;"><p><b>Cliente:</b> ' + esc(c.client_name||'-') + '</p><p><b>Serviço:</b> ' + esc(c.service_desc||'-') + '</p><p><b>Valor:</b> ' + esc(c.service_value||'-') + '</p><p><b>Garantia:</b> ' + esc(c.warranty_period||'-') + '</p><p><b>Profissional:</b> ' + esc(c.prof_name || 'Jean Aguiar') + ' ' + esc(c.prof_whatsapp ? ' - WhatsApp: ' + c.prof_whatsapp : '') + '</p></div>'
+      + (mats ? '<div style="margin-top:12px;"><h3 style="font-size:14px;font-weight:800;text-transform:uppercase;margin:0 0 6px;">Materiais</h3><ul style="font-size:13px;margin:0;padding-left:18px;">' + mats + '</ul></div>' : '')
+      + await gridFotos(orcPDF, 'Fotos do orçamento')
+      + await gridFotos(servPDF, 'Fotos do serviço')
+      + await gridFotos(finPDF, 'Fotos do serviço pronto')
+      + (listaFinal.length && !orcPDF.length && !servPDF.length && !finPDF.length ? await gridFotos(listaFinal, 'Fotos do serviço - prova do trabalho') : '')
+      + '<div style="margin-top:18px;border-top:1px solid #e2e8f0;padding-top:12px;font-size:13px;"><p><b>Assinatura do orçamento (início do serviço):</b><br>' + assinOrc + '</p><p style="margin-top:10px;"><b>Assinatura do serviço pronto:</b><br>' + assinFin + '</p>' + (c.final_notes ? '<p style="margin-top:10px;"><b>Observações do serviço pronto:</b><br>' + esc(c.final_notes) + '</p>' : '') + '<p style="margin-top:14px;font-size:11px;color:#64748b;text-align:center;">Documento emitido via ZapGarantia. A assinatura eletrônica registra o nome digitado, a data e a hora.</p></div>';
+    const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;'; holder.appendChild(pdf); document.body.appendChild(holder);
+    await html2pdf().set({ margin: [10,10,10,10], filename: 'Orcamento-' + c.id + '.pdf', image: { type: 'jpeg', quality: 0.92 }, html2canvas: { scale: 1.5, useCORS: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css','legacy'] } }).from(pdf).save();
     holder.remove();
   }catch(e){ alert('O PDF direto não funcionou. Vou abrir a impressão: escolha Salvar como PDF.'); window.print(); }
   btn.disabled = false; btn.textContent = old;
