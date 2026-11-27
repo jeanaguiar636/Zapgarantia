@@ -239,6 +239,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 </div>
             </div>
 
+            <!-- PEDIDOS DE ORÇAMENTO RECEBIDOS - vem do botão Pedir orçamento no perfil público -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex justify-between items-center">
+                    <h2 class="font-bold text-sm">📋 Pedidos de orçamento recebidos</h2>
+                    <button onclick="carregarPedidosOrcamento()" class="text-xs bg-slate-100 px-3 py-1.5 rounded-lg font-semibold cursor-pointer">Atualizar</button>
+                </div>
+                <p class="text-xs text-slate-600">Quem tocar em <b>Pedir orçamento</b> no seu perfil público, com nota + foto, cai aqui. Não vai para o WhatsApp.</p>
+                <div id="listaPedidosOrcamento" class="space-y-2"><p class="text-xs text-slate-600 text-center py-2">Carregando pedidos...</p></div>
+            </div>
+
             <button id="btnInstallApp" onclick="installApp()" class="hidden w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm shadow-md cursor-pointer">
                 <i class="fa-solid fa-download"></i> Baixar o app no celular
             </button>
@@ -2805,7 +2815,27 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             adminCarregarProfissoes(); carregarProfissoesMenu();
         }
 
+
+        // ---------- PEDIDOS DE ORÇAMENTO RECEBIDOS ----------
+        async function carregarPedidosOrcamento(){
+            const box = document.getElementById('listaPedidosOrcamento'); if(!box || !currentUser) return;
+            box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">Carregando pedidos...</p>';
+            try{
+                const { data, error } = await _supabase.from('quote_requests').select('*').eq('professional_id', currentUser.id).order('created_at', { ascending: false }).limit(30);
+                if(error) throw error;
+                const lista = data || [];
+                if(!lista.length){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2 bg-slate-50 border rounded-xl p-3">Nenhum pedido ainda. Quando alguém tocar em Pedir orçamento no seu perfil, aparece aqui.</p>'; return; }
+                box.innerHTML = lista.map(q => '<div class="bg-slate-50 border ' + (q.status === 'novo' ? 'border-blue-300' : 'border-slate-200') + ' rounded-xl p-3 text-xs space-y-2"><div class="flex justify-between gap-2"><span class="font-bold text-sm">' + esc(q.client_name || 'Cliente') + '</span><span class="font-bold ' + (q.status === 'novo' ? 'text-blue-700' : 'text-slate-600') + '">' + (q.status === 'novo' ? '● NOVO' : esc(q.status)) + '</span></div><p class="text-slate-700"><b>Serviço:</b> ' + esc(q.post_title || 'Pedido geral') + '</p><p class="text-slate-700 whitespace-pre-wrap">' + esc(q.note || '') + '</p>' + (q.photo_url ? '<img src="' + esc(q.photo_url) + '" class="w-full h-44 object-cover rounded-lg">' : '') + '<p class="text-slate-500">' + (q.created_at ? new Date(q.created_at).toLocaleString('pt-BR') : '') + (q.client_whatsapp ? ' • Whats: ' + esc(q.client_whatsapp) : '') + '</p><div class="flex gap-2">' + (q.client_whatsapp ? '<a href="https://wa.me/55' + esc(String(q.client_whatsapp).replace(/\D/g,'')) + '" target="_blank" class="flex-1 text-center bg-emerald-600 text-white font-bold py-2 rounded-lg">Responder no WhatsApp</a>' : '') + '<button onclick="marcarPedidoVisto(\'' + esc(q.id) + '\')" class="flex-1 bg-slate-200 font-bold py-2 rounded-lg cursor-pointer">Marcar como visto</button></div></div>').join('');
+            }catch(e){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">Ainda não carregou. Rode o SQL dos pedidos de orçamento primeiro.</p>'; }
+        }
+        async function marcarPedidoVisto(id){
+            await _supabase.from('quote_requests').update({ status: 'visto' }).eq('id', id);
+            carregarPedidosOrcamento();
+        }
+
         window.onload = () => {
+            setTimeout(() => { if (typeof carregarPedidosOrcamento === 'function' && currentUser) carregarPedidosOrcamento(); }, 1500);
+
             captureRef(); showRefBanner();
             const t = new URLSearchParams(location.search).get('c');
             if (t) { initClient(t); return; }
