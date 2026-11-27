@@ -119,9 +119,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
     <header class="bg-blue-600 text-white shadow-md sticky top-0 z-40 no-print">
         <div class="max-w-xl mx-auto px-4 py-3 flex justify-between items-center">
-            <div class="flex items-center space-x-2 cursor-pointer" onclick="goHome()">
-                <i class="fa-solid fa-file-shield text-2xl text-blue-100"></i>
-                <span class="text-lg font-bold tracking-tight">ZapGarantia</span>
+            <div class="flex items-center gap-2">
+                <button onclick="toggleMenuProfissoes(event)" class="w-9 h-9 rounded-full bg-blue-700 text-white font-black text-lg leading-none cursor-pointer" aria-label="Abrir menu">⋮</button>
+                <div class="flex items-center space-x-2 cursor-pointer" onclick="goHome()">
+                    <i class="fa-solid fa-file-shield text-2xl text-blue-100"></i>
+                    <span class="text-lg font-bold tracking-tight">ZapGarantia</span>
+                </div>
+            </div>
+            <!-- MENU 3 PONTINHOS - profissões -->
+            <div id="menuProfissoes" class="hidden fixed top-14 left-3 right-3 max-w-xl mx-auto z-50 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 space-y-2 text-slate-800">
+                <div class="flex justify-between items-center"><p class="font-bold text-sm">🔧 O que você precisa?</p><button onclick="fecharMenuProfissoes()" class="text-slate-500 font-bold px-2 cursor-pointer">×</button></div>
+                <p class="text-xs text-slate-600">Escolha uma profissão para ver os profissionais.</p>
+                <input id="buscaProfissao" oninput="filtrarProfissoesMenu()" placeholder="Buscar profissão: eletricista, encanador..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                <div id="listaProfissoesMenu" class="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto"></div>
+                <button onclick="verTodosProfissionais()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Ver todos os profissionais</button>
             </div> <div id="headerUserArea" class="flex items-center gap-2">
          <a href="/resolve/" class="bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap">Resolva</a>
                 <span id="headerPlanBadge" class="text-xs bg-blue-700 px-2.5 py-1 rounded-full font-medium">Plano Gratuito</span>
@@ -306,6 +317,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     </div>
                     <p id="mpName" class="text-xl font-black text-slate-900"></p>
                     <div>
+                        <label class="block text-xs font-semibold uppercase mb-1">Sua profissão</label>
+                        <select id="mpProfissao" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none"><option value="">Escolha sua profissão</option></select>
+                        <p class="text-xs text-slate-600 mt-1">É assim que você aparece no menu de 3 pontinhos para quem procura.</p>
+                    </div>
+                    <div>
                         <label class="block text-xs font-semibold uppercase mb-1">Cidade</label>
                         <input id="mpCity" maxlength="60" placeholder="Ex.: Belo Horizonte - MG" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none">
                     </div>
@@ -386,6 +402,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             </div>
         </div>
 
+        <div id="view-profissoes" class="hidden space-y-3">
+            <div class="flex justify-between items-center">
+                <h1 id="tituloProfissao" class="text-lg font-bold text-slate-900">Profissionais</h1>
+                <button onclick="goHome()" class="text-xs bg-slate-100 px-3 py-1.5 rounded-lg font-semibold text-slate-800 cursor-pointer">Voltar</button>
+            </div>
+            <p id="subtituloProfissao" class="text-xs text-slate-600"></p>
+            <div id="listaProfissionais" class="space-y-2"></div>
+        </div>
+
         <div id="view-catalog" class="hidden space-y-3">
             <div class="bg-gradient-to-r from-blue-800 to-blue-600 p-4 rounded-2xl shadow-sm space-y-3">
                 <div class="flex justify-between items-center">
@@ -419,6 +444,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <button id="tabMarca" onclick="adminTab('marca')" class="flex-1 py-2 rounded-lg cursor-pointer">Marca</button>
                     <button id="tabAvaliacoes" onclick="adminTab('avaliacoes')" class="flex-1 py-2 rounded-lg cursor-pointer">Avaliações</button>
                     <button id="tabRecursos" onclick="adminTab('recursos')" class="flex-1 py-2 rounded-lg cursor-pointer">Recursos</button>
+                    <button id="tabProfissoes" onclick="adminTab('profissoes')" class="flex-1 py-2 rounded-lg cursor-pointer">Profissões</button>
                 </div>
 
                 <div id="adminPaneUsers" class="space-y-3">
@@ -447,6 +473,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <button onclick="adminAdicionarAvaliacao()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Adicionar avaliação - aumentar nota</button>
                     <p class="text-xs text-slate-600">Para diminuir a nota de um usuário, apague uma avaliação de 5 estrelas dele na lista abaixo. A média recalcula sozinha.</p>
                     <div id="admAvalLista" class="space-y-2"></div>
+                </div>
+                <div id="adminPaneProfissoes" class="hidden space-y-3">
+                    <p class="text-xs font-bold uppercase text-slate-700">Profissões - o que aparece no menu de 3 pontinhos</p>
+                    <p class="text-xs text-slate-600">Adicione aqui: Eletricista, Encanador, Pedreiro, Mecânico, Pintor... Na hora aparece no menu para todo mundo.</p>
+                    <div class="flex gap-2"><input id="novaProfissaoNome" placeholder="Nova profissão: Ex.: Eletricista" class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"><button onclick="adminAdicionarProfissao()" class="px-4 rounded-xl bg-purple-700 text-white font-bold text-sm cursor-pointer">Adicionar</button></div>
+                    <div class="flex gap-2"><input id="novaProfissaoIcone" placeholder="Emoji / ícone: Ex.: 💡 (opcional)" class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></div>
+                    <div id="adminListaProfissoes" class="space-y-2"></div>
                 </div>
                 <div id="adminPaneRecursos" class="hidden space-y-3">
                     <p class="text-xs font-bold uppercase text-slate-700">Recursos - pausar / ativar qualquer função</p>
@@ -1753,7 +1786,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const cv = document.getElementById('mpCoverImg');
             if (/^https:\/\//i.test(u.cover_url || '')) { cv.src = u.cover_url; cv.classList.remove('hidden'); } else { cv.removeAttribute('src'); cv.classList.add('hidden'); }
             refreshProfileLink();
-            closePostForm(); loadMyPosts(); carregarAvaliacoes(currentUser.id);
+            closePostForm(); loadMyPosts(); carregarAvaliacoes(currentUser.id); carregarProfissoesSelect();
         }
         async function saveMyProfile() {
             const btn = document.getElementById('btnSaveMyProfile'), label = btn.textContent;
@@ -1767,7 +1800,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     p_avatar: avatar, p_cover: cover, p_public: g('mpPublic').checked, p_show_wa: g('mpShowWa').checked };
                 const { error } = await _supabase.rpc('save_my_profile', args);
                 if (error) throw error;
-                Object.assign(userProfile, { profile_slug: args.p_slug.toLowerCase() || null, bio: args.p_bio || null, city: args.p_city || null,
+                const profSel = document.getElementById('mpProfissao')?.value || ''; if (profSel) { await _supabase.from('profiles').update({ profession: profSel }).eq('id', currentUser.id); }
+                Object.assign(userProfile, { profession: profSel || userProfile.profession, profile_slug: args.p_slug.toLowerCase() || null, bio: args.p_bio || null, city: args.p_city || null,
                     avatar_url: avatar, cover_url: cover, profile_public: args.p_public, show_whatsapp: args.p_show_wa });
                 mpPending = { avatar: null, cover: null };
                 refreshProfileLink();
@@ -2230,7 +2264,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         function adminTab(t) {
             const on = 'flex-1 py-2 rounded-lg cursor-pointer bg-purple-700 text-white', off = 'flex-1 py-2 rounded-lg cursor-pointer bg-slate-100 text-slate-800';
-            [['users', 'tabUsers', 'adminPaneUsers'], ['pay', 'tabPay', 'adminPanePay'], ['set', 'tabSet', 'adminPaneSettings'], ['cat', 'tabCat', 'adminPaneCatalog'], ['ref', 'tabRef', 'adminPaneRef'], ['marca', 'tabMarca', 'adminPaneMarca'], ['avaliacoes', 'tabAvaliacoes', 'adminPaneAvaliacoes'], ['recursos', 'tabRecursos', 'adminPaneRecursos']].forEach(([k, b, p]) => {
+            [['users', 'tabUsers', 'adminPaneUsers'], ['pay', 'tabPay', 'adminPanePay'], ['set', 'tabSet', 'adminPaneSettings'], ['cat', 'tabCat', 'adminPaneCatalog'], ['ref', 'tabRef', 'adminPaneRef'], ['marca', 'tabMarca', 'adminPaneMarca'], ['avaliacoes', 'tabAvaliacoes', 'adminPaneAvaliacoes'], ['recursos', 'tabRecursos', 'adminPaneRecursos'], ['profissoes', 'tabProfissoes', 'adminPaneProfissoes']].forEach(([k, b, p]) => {
                 const btn = document.getElementById(b); if(btn) btn.className = t === k ? on : off;
                 const pane = document.getElementById(p); if(pane) pane.classList.toggle('hidden', t !== k);
             });
@@ -2241,6 +2275,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             if (t === 'marca') adminCarregarMarca();
             if (t === 'avaliacoes') adminCarregarAvaliacoes();
             if (t === 'recursos') adminCarregarRecursos();
+            if (t === 'profissoes') adminCarregarProfissoes();
         }
 
         async function loadAdmin() {
@@ -2676,6 +2711,98 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         function adminAbrirAvaliacoesUsuario(userId){
             adminTab('avaliacoes');
             setTimeout(() => { const s = document.getElementById('admAvalUser'); if(s) s.value = userId; }, 300);
+        }
+
+
+        // ---------- MENU 3 PONTINHOS + PROFISSÕES ----------
+        let profissoesLista = [];
+        let profissaoFiltro = '';
+        async function carregarProfissoesMenu(){
+            try{
+                const { data } = await _supabase.from('professions').select('*').eq('active', true).order('name');
+                profissoesLista = data || [];
+                if (!profissoesLista.length) {
+                    // Profissões padrão na primeira vez, para o menu não ficar vazio
+                    profissoesLista = [
+                        { name: 'Eletricista', icon: '💡' }, { name: 'Encanador', icon: '🔧' }, { name: 'Pedreiro', icon: '🧱' },
+                        { name: 'Mecânico', icon: '🔩' }, { name: 'Pintor', icon: '🎨' }, { name: 'Marceneiro', icon: '🪵' },
+                    ];
+                }
+                renderProfissoesMenu();
+            }catch(e){ renderProfissoesMenu(); }
+        }
+        function renderProfissoesMenu(){
+            const box = document.getElementById('listaProfissoesMenu'); if(!box) return;
+            const q = (profissaoFiltro||'').toLowerCase();
+            const lista = profissoesLista.filter(p => !q || (p.name||'').toLowerCase().includes(q));
+            box.innerHTML = lista.length ? lista.map(p => '<button onclick="abrirProfissao(\'' + esc(p.name) + '\')" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left cursor-pointer"><span class="text-xl block">' + esc(p.icon||'🔧') + '</span><span class="font-bold text-sm block mt-1">' + esc(p.name) + '</span><span class="text-xs text-blue-700 font-semibold">Ver profissionais →</span></button>').join('') : '<p class="text-xs text-slate-600 col-span-2 text-center py-3">Nenhuma profissão. Adicione no Painel Admin > Profissões.</p>';
+        }
+        function filtrarProfissoesMenu(){ profissaoFiltro = document.getElementById('buscaProfissao').value || ''; renderProfissoesMenu(); }
+        function toggleMenuProfissoes(e){ if(e) e.stopPropagation(); const m = document.getElementById('menuProfissoes'); m.classList.toggle('hidden'); if(!m.classList.contains('hidden')) carregarProfissoesMenu(); }
+        function fecharMenuProfissoes(){ document.getElementById('menuProfissoes').classList.add('hidden'); }
+        document.addEventListener('click', (e) => { const m = document.getElementById('menuProfissoes'); if(m && !m.classList.contains('hidden') && !m.contains(e.target)) m.classList.add('hidden'); });
+        async function abrirProfissao(nome){
+            fecharMenuProfissoes();
+            ['view-dashboard','view-creator','view-document','view-admin','view-catalog','view-referral','view-myprofile'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.add('hidden'); });
+            document.getElementById('view-profissoes').classList.remove('hidden');
+            document.getElementById('tituloProfissao').textContent = nome;
+            document.getElementById('subtituloProfissao').textContent = 'Profissionais de ' + nome + ' no ZapGarantia.';
+            const box = document.getElementById('listaProfissionais');
+            box.innerHTML = '<p class="text-xs text-slate-600 text-center py-4">Carregando profissionais...</p>';
+            const { data } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profession', nome).eq('profile_public', true).order('full_name');
+            const lista = (data||[]).filter(u => !u.profile_hidden);
+            if(!lista.length){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-4 bg-white border rounded-xl p-4">Ainda não tem profissional de ' + esc(nome) + ' com perfil público.<br>Se você é ' + esc(nome) + ', vá em Meu perfil público, escolha sua profissão e ligue Mostrar meu perfil para todos.</p>'; return; }
+            box.innerHTML = lista.map(u => '<div class="bg-white border border-slate-200 rounded-2xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png') + '" class="w-14 h-14 rounded-full object-cover bg-slate-100"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name||'Profissional') + '</p><p class="text-xs text-slate-600 truncate">' + esc(u.city||'') + ' • ' + esc(u.profession||'') + '</p><p class="text-xs text-slate-700 line-clamp-2">' + esc(u.bio||'') + '</p></div><button onclick="abrirPerfilProfissional(\'' + esc(u.id) + '\')" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Ver perfil</button></div>').join('');
+        }
+        async function verTodosProfissionais(){
+            fecharMenuProfissoes();
+            ['view-dashboard','view-creator','view-document','view-admin','view-catalog','view-referral','view-myprofile'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.add('hidden'); });
+            document.getElementById('view-profissoes').classList.remove('hidden');
+            document.getElementById('tituloProfissao').textContent = 'Todos os profissionais';
+            document.getElementById('subtituloProfissao').textContent = 'Todos com perfil público.';
+            const box = document.getElementById('listaProfissionais'); box.innerHTML = '<p class="text-xs text-slate-600 text-center py-4">Carregando...</p>';
+            const { data } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profile_public', true).order('full_name').limit(50);
+            const lista = (data||[]).filter(u => !u.profile_hidden);
+            box.innerHTML = lista.length ? lista.map(u => '<div class="bg-white border border-slate-200 rounded-2xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png') + '" class="w-14 h-14 rounded-full object-cover bg-slate-100"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name||'Profissional') + '</p><p class="text-xs text-slate-600 truncate">' + esc(u.city||'') + ' • ' + esc(u.profession||'Profissional') + '</p><p class="text-xs text-slate-700 line-clamp-2">' + esc(u.bio||'') + '</p></div><button onclick="abrirPerfilProfissional(\'' + esc(u.id) + '\')" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Ver perfil</button></div>').join('') : '<p class="text-xs text-slate-600 text-center py-4">Nenhum profissional com perfil público ainda.</p>';
+        }
+        function abrirPerfilProfissional(userId){
+            const u = userProfile; // se for o próprio, abre o próprio perfil
+            if (currentUser && currentUser.id === userId) { document.getElementById('view-profissoes').classList.add('hidden'); openMyProfile(); return; }
+            // Profissional de outro: abre o perfil público dele
+            const link = location.origin + '/perfil.html?u=' + encodeURIComponent(userId);
+            window.open(link, '_blank');
+        }
+        async function carregarProfissoesSelect(){
+            const sel = document.getElementById('mpProfissao'); if(!sel) return;
+            await carregarProfissoesMenu();
+            const atual = (userProfile && userProfile.profession) || '';
+            sel.innerHTML = '<option value="">Escolha sua profissão</option>' + profissoesLista.map(p => '<option value="' + esc(p.name) + '"' + (p.name === atual ? ' selected' : '') + '>' + esc((p.icon||'') + ' ' + p.name) + '</option>').join('');
+            if (atual && !profissoesLista.find(p => p.name === atual)) { sel.innerHTML += '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>'; }
+        }
+        // ---------- ADMIN - PROFISSÕES ----------
+        async function adminCarregarProfissoes(){
+            const { data } = await _supabase.from('professions').select('*').order('name');
+            const lista = data || [];
+            document.getElementById('adminListaProfissoes').innerHTML = lista.length ? lista.map(p => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-2 text-xs"><div><span class="font-bold text-sm">' + esc(p.icon||'🔧') + ' ' + esc(p.name) + '</span> <span class="px-2 py-0.5 rounded font-bold ' + (p.active !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800') + '">' + (p.active !== false ? 'Aparece no menu' : 'Escondida') + '</span></div><div class="flex gap-1"><button onclick="adminToggleProfissao(\'' + esc(p.id) + '\',' + (p.active !== false) + ')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 font-bold cursor-pointer">' + (p.active !== false ? 'Esconder' : 'Mostrar') + '</button><button onclick="adminExcluirProfissao(\'' + esc(p.id) + '\')" class="px-2.5 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold cursor-pointer">Excluir</button></div></div>').join('') : '<p class="text-xs text-slate-600 text-center py-3">Nenhuma profissão ainda. Adicione a primeira acima.</p>';
+        }
+        async function adminAdicionarProfissao(){
+            const nome = (document.getElementById('novaProfissaoNome').value||'').trim();
+            const icone = (document.getElementById('novaProfissaoIcone').value||'🔧').trim() || '🔧';
+            if(!nome){ alert('Digite o nome da profissão. Ex.: Eletricista'); return; }
+            const { error } = await _supabase.from('professions').insert([{ name: nome, icon: icone, active: true }]);
+            if(error){ alert('Não foi possível adicionar: ' + error.message + ' - rode o SQL das profissões primeiro.'); return; }
+            document.getElementById('novaProfissaoNome').value = ''; document.getElementById('novaProfissaoIcone').value = '';
+            alert('Profissão ' + nome + ' adicionada! Já aparece no menu de 3 pontinhos.');
+            adminCarregarProfissoes(); carregarProfissoesMenu();
+        }
+        async function adminToggleProfissao(id, atual){
+            await _supabase.from('professions').update({ active: !atual }).eq('id', id);
+            adminCarregarProfissoes(); carregarProfissoesMenu();
+        }
+        async function adminExcluirProfissao(id){
+            if(!confirm('Excluir esta profissão? Ela some do menu. Os profissionais que usavam ela ficam sem profissão.')) return;
+            await _supabase.from('professions').delete().eq('id', id);
+            adminCarregarProfissoes(); carregarProfissoesMenu();
         }
 
         window.onload = () => {
