@@ -1164,8 +1164,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         async function loadLimits() {
             const { data: lim } = await _supabase.rpc('my_limits');
             userLimits = lim || null;
-            const { data: st } = await _supabase.from('app_settings').select('data').eq('id', 1).single();
-            appSettings = (st && st.data) || {};
+            // COMPATÍVEL COM TABELA NOVA key/value - não usa mais id/data
+            appSettings = {};
+            try {
+                const { data: rows } = await _supabase.from('app_settings').select('*');
+                (rows || []).forEach(r => {
+                    if (r.key) { try { appSettings[r.key] = JSON.parse(r.value); } catch(e) { appSettings[r.key] = r.value; } }
+                    if (r.data && typeof r.data === 'object') { Object.assign(appSettings, r.data); }
+                });
+                // sincroniza com adminConfig usado na aba Marca/Recursos
+                if (typeof adminConfig !== 'undefined') Object.assign(adminConfig, appSettings);
+            } catch(e) { appSettings = {}; }
             applyFeatureFlags();
             loadBanner();
             loadCategories();
@@ -1337,8 +1346,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         // ---------- funções liberadas (global) ----------
         async function renderAdminSettings() {
             const pane = document.getElementById('adminPaneSettings');
-            const { data: st } = await _supabase.from('app_settings').select('data').eq('id', 1).single();
-            const d = (st && st.data) || {};
+            await adminGetConfig();
+            const d = Object.assign({}, appSettings || {}, adminConfig || {});
             const on = k => d[k] !== false;
             const sw = (id, label, k) => `<label class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-semibold"><span>${label}</span><input id="${id}" type="checkbox" ${on(k) ? 'checked' : ''} class="w-5 h-5"></label>`;
             const nm = (id, label, v, max) => `<label class="text-xs font-semibold block">${label}<input id="${id}" type="number" min="0" max="${max}" value="${esc(v)}" class="w-full mt-1 p-2 border border-slate-200 rounded-lg text-sm"></label>`;
@@ -1373,7 +1382,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 pro_photos: parseInt(g('setProPhotos').value, 10), pro_videos: parseInt(g('setProVideos').value, 10)
             };
             if (Object.values(data).some(v => v !== v)) { alert('Confira os números dos limites.'); return; }
-            if (await adminRpc('admin_save_settings', { p_data: data })) { await loadLimits(); alert('Funções salvas.'); }
+            // Salva direto na tabela nova key/value - não usa mais o RPC antigo que pedia coluna id
+            for (const [k, v] of Object.entries(data)) {
+                const { error } = await _supabase.from('app_settings').upsert([{ key: k, value: JSON.stringify(v) }], { onConflict: 'key' });
+                if (error) { alert('Erro ao salvar: ' + error.message); return; }
+            }
+            Object.assign(appSettings, data);
+            if (typeof adminConfig !== 'undefined') Object.assign(adminConfig, data);
+            await loadLimits(); alert('Funções salvas.');
         }
 
         // ---------- catálogo ----------
@@ -2531,7 +2547,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             try{
                 const { data } = await _supabase.from('app_settings').select('*');
                 adminConfig = {};
-                (data||[]).forEach(r => { try{ adminConfig[r.key] = JSON.parse(r.value); }catch(e){ adminConfig[r.key] = r.value; } });
+                (data||[]).forEach(r => {
+                    if (r.key) { try{ adminConfig[r.key] = JSON.parse(r.value); }catch(e){ adminConfig[r.key] = r.value; } }
+                    if (r.data && typeof r.data === 'object') { Object.assign(adminConfig, r.data); }
+                });
             }catch(e){ adminConfig = {}; }
             return adminConfig;
         }
