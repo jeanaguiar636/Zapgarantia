@@ -416,6 +416,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <button id="tabSet" onclick="adminTab('set')" class="flex-1 py-2 rounded-lg cursor-pointer">Funções</button>
                     <button id="tabCat" onclick="adminTab('cat')" class="flex-1 py-2 rounded-lg cursor-pointer">Catálogo</button>
                     <button id="tabRef" onclick="adminTab('ref')" class="flex-1 py-2 rounded-lg cursor-pointer">Indicações</button>
+                    <button id="tabMarca" onclick="adminTab('marca')" class="flex-1 py-2 rounded-lg cursor-pointer">Marca</button>
+                    <button id="tabAvaliacoes" onclick="adminTab('avaliacoes')" class="flex-1 py-2 rounded-lg cursor-pointer">Avaliações</button>
+                    <button id="tabRecursos" onclick="adminTab('recursos')" class="flex-1 py-2 rounded-lg cursor-pointer">Recursos</button>
                 </div>
 
                 <div id="adminPaneUsers" class="space-y-3">
@@ -426,6 +429,32 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <div id="adminPaneSettings" class="hidden space-y-3"></div>
                 <div id="adminPaneCatalog" class="hidden space-y-3"></div>
                 <div id="adminPaneRef" class="hidden space-y-3"></div>
+                <!-- PAINEL ADMIN TOTAL - Marca / Avaliações / Recursos - só acrescentado -->
+                <div id="adminPaneMarca" class="hidden space-y-3">
+                    <p class="text-xs font-bold uppercase text-slate-700">Marca do ZapGarantia - muda nome, logo e cor em todo o app</p>
+                    <div><label class="block text-xs font-semibold mb-1">Nome do app</label><input id="cfgAppName" placeholder="ZapGarantia" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Logo - link da imagem (ou suba no R2 e cole o link)</label><input id="cfgLogoUrl" placeholder="https://.../logo.png" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"><img id="cfgLogoPreview" class="hidden w-24 h-24 object-contain border rounded-xl mt-2 bg-white"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Cor principal</label><div class="flex gap-2 items-center"><input id="cfgCor" type="color" value="#2563eb" class="w-12 h-10 border rounded-lg cursor-pointer"><input id="cfgCorTexto" value="#2563eb" class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></div></div>
+                    <button onclick="adminSalvarMarca()" class="w-full bg-purple-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Salvar marca - aplicar em tudo</button>
+                    <p class="text-xs text-slate-600">Muda o nome no topo, no título da aba e a cor dos botões principais. Para voltar ao original, coloque nome ZapGarantia e cor #2563eb.</p>
+                </div>
+                <div id="adminPaneAvaliacoes" class="hidden space-y-3">
+                    <p class="text-xs font-bold uppercase text-slate-700">Avaliações - dar / tirar estrelas de qualquer usuário</p>
+                    <div><label class="block text-xs font-semibold mb-1">Escolha o profissional</label><select id="admAvalUser" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold mb-1">Nota</label><div class="flex gap-1 text-3xl"><button onclick="adminAvalNota(1)" id="admEst1" class="bg-transparent border-0 cursor-pointer">☆</button><button onclick="adminAvalNota(2)" id="admEst2" class="bg-transparent border-0 cursor-pointer">☆</button><button onclick="adminAvalNota(3)" id="admEst3" class="bg-transparent border-0 cursor-pointer">☆</button><button onclick="adminAvalNota(4)" id="admEst4" class="bg-transparent border-0 cursor-pointer">☆</button><button onclick="adminAvalNota(5)" id="admEst5" class="bg-transparent border-0 cursor-pointer">☆</button><span id="admAvalNotaTxt" class="text-xs text-slate-700 ml-2 self-center"></span></div></div>
+                    <input id="admAvalNome" placeholder="Nome de quem avaliou (ex.: Cliente teste)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    <textarea id="admAvalComent" rows="2" placeholder="Comentário (opcional)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+                    <button onclick="adminAdicionarAvaliacao()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Adicionar avaliação - aumentar nota</button>
+                    <p class="text-xs text-slate-600">Para diminuir a nota de um usuário, apague uma avaliação de 5 estrelas dele na lista abaixo. A média recalcula sozinha.</p>
+                    <div id="admAvalLista" class="space-y-2"></div>
+                </div>
+                <div id="adminPaneRecursos" class="hidden space-y-3">
+                    <p class="text-xs font-bold uppercase text-slate-700">Recursos - pausar / ativar qualquer função</p>
+                    <p class="text-xs text-slate-600">Pausar não apaga nada. Só esconde até você ativar de novo. Afeta todo o app.</p>
+                    <div id="adminRecursosLista" class="space-y-2"></div>
+                    <p class="text-xs font-bold uppercase text-slate-700 pt-2">Controle por usuário - quem vê catálogo</p>
+                    <p class="text-xs text-slate-600">Na aba Usuários, abra o usuário e toque em Esconder catálogo. Aquele usuário não vê catálogo, os outros continuam vendo.</p>
+                </div>
             </div>
         </div>
 
@@ -2185,14 +2214,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         function adminTab(t) {
             const on = 'flex-1 py-2 rounded-lg cursor-pointer bg-purple-700 text-white', off = 'flex-1 py-2 rounded-lg cursor-pointer bg-slate-100 text-slate-800';
-            [['users', 'tabUsers', 'adminPaneUsers'], ['pay', 'tabPay', 'adminPanePay'], ['set', 'tabSet', 'adminPaneSettings'], ['cat', 'tabCat', 'adminPaneCatalog'], ['ref', 'tabRef', 'adminPaneRef']].forEach(([k, b, p]) => {
-                document.getElementById(b).className = t === k ? on : off;
-                document.getElementById(p).classList.toggle('hidden', t !== k);
+            [['users', 'tabUsers', 'adminPaneUsers'], ['pay', 'tabPay', 'adminPanePay'], ['set', 'tabSet', 'adminPaneSettings'], ['cat', 'tabCat', 'adminPaneCatalog'], ['ref', 'tabRef', 'adminPaneRef'], ['marca', 'tabMarca', 'adminPaneMarca'], ['avaliacoes', 'tabAvaliacoes', 'adminPaneAvaliacoes'], ['recursos', 'tabRecursos', 'adminPaneRecursos']].forEach(([k, b, p]) => {
+                const btn = document.getElementById(b); if(btn) btn.className = t === k ? on : off;
+                const pane = document.getElementById(p); if(pane) pane.classList.toggle('hidden', t !== k);
             });
             if (t === 'pay') loadAdminPayments();
             if (t === 'set') renderAdminSettings();
             if (t === 'cat') loadAdminCatalog();
             if (t === 'ref') loadAdminReferrals();
+            if (t === 'marca') adminCarregarMarca();
+            if (t === 'avaliacoes') adminCarregarAvaliacoes();
+            if (t === 'recursos') adminCarregarRecursos();
         }
 
         async function loadAdmin() {
@@ -2239,6 +2271,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         <textarea id="adminNotes" rows="2" placeholder="Anotações internas (só você vê)" class="w-full p-2 border border-slate-200 rounded-lg text-xs">${esc(u.admin_notes || '')}</textarea>
                         <button onclick="adminSaveNotes('${esc(u.id)}')" class="w-full py-1.5 rounded-lg bg-slate-200 font-semibold cursor-pointer">Salvar anotação</button>
                         ${u.profile_public ? `<button onclick="adminHideProfile('${esc(u.id)}', ${!u.profile_hidden})" class="w-full py-1.5 rounded-lg bg-amber-100 text-amber-900 font-semibold cursor-pointer">${u.profile_hidden ? 'Mostrar perfil público' : 'Esconder perfil público'}</button>` : ''}
+                        <p class="font-bold text-slate-700 uppercase text-xs">Controle total deste usuário</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="adminToggleCatalogUsuario('${esc(u.id)}')" class="py-2 rounded-lg font-bold bg-amber-100 text-amber-900 cursor-pointer">Esconder / Mostrar catálogo p/ ele</button>
+                            <button onclick="adminAbrirAvaliacoesUsuario('${esc(u.id)}')" class="py-2 rounded-lg font-bold bg-emerald-100 text-emerald-900 cursor-pointer">Dar estrelas p/ ele</button>
+                        </div>
                         <p class="font-bold text-slate-700 uppercase text-xs">Limites só deste usuário (vazio = padrão do plano)</p>
                         <div class="grid grid-cols-2 gap-2">
                             <input id="uLimPhotos" type="number" min="0" max="50" placeholder="Fotos" value="${u.limit_photos ?? ''}" class="p-2 border border-slate-200 rounded-lg text-xs">
@@ -2475,6 +2512,151 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const nt = document.getElementById('avaliacaoNotaTexto'); if(nt) nt.textContent = '';
             const cn = document.getElementById('avaliacaoComentario'); if(cn) cn.value = '';
             carregarAvaliacoes(avaliacaoProfId);
+        }
+
+
+        // ---------- PAINEL ADMIN TOTAL - Marca, Avaliações, Recursos, Catálogo por usuário ----------
+        let admAvalNotaSel = 0;
+        let adminConfig = {};
+        const RECURSOS_LISTA = [
+            { key: 'feat_catalog', label: 'Catálogo', desc: 'Mostra o bloco de 2 produtos e a aba Catálogo' },
+            { key: 'feat_resolve', label: 'Resolve (Resolva)', desc: 'Mostra o botão Resolva / Resolve no topo' },
+            { key: 'feat_avaliacao', label: 'Avaliação', desc: 'Mostra as estrelas e o campo de avaliar no perfil' },
+            { key: 'feat_pdf', label: 'PDF', desc: 'Mostra o botão Baixar em PDF' },
+            { key: 'feat_whatsapp', label: 'Botão WhatsApp', desc: 'Mostra o botão de WhatsApp no perfil' },
+            { key: 'feat_video', label: 'Vídeo no perfil', desc: 'Mostra vídeo no post do perfil' },
+            { key: 'feat_assinatura', label: 'Assinatura', desc: 'Mostra o campo de assinar para o cliente' },
+        ];
+        async function adminGetConfig(){
+            try{
+                const { data } = await _supabase.from('app_settings').select('*');
+                adminConfig = {};
+                (data||[]).forEach(r => { try{ adminConfig[r.key] = JSON.parse(r.value); }catch(e){ adminConfig[r.key] = r.value; } });
+            }catch(e){ adminConfig = {}; }
+            return adminConfig;
+        }
+        async function adminSalvarConfigItem(key, val){
+            const v = typeof val === 'string' ? JSON.stringify(val) : JSON.stringify(val);
+            await _supabase.from('app_settings').upsert([{ key, value: v }], { onConflict: 'key' });
+        }
+        function aplicarMarca(){
+            const nome = adminConfig.app_name || 'ZapGarantia';
+            const cor = adminConfig.primary_color || '#2563eb';
+            const logo = adminConfig.logo_url || '';
+            document.title = nome;
+            document.querySelectorAll('header span').forEach(s => { if(s.textContent.trim() === 'ZapGarantia' || s.textContent.trim() === adminConfig.app_name) s.textContent = nome; });
+            const h1s = document.querySelectorAll('h1'); h1s.forEach(h => { if(h.textContent.includes('ZapGarantia')) h.textContent = h.textContent.replace(/ZapGarantia/g, nome); });
+            document.documentElement.style.setProperty('--zg-primary', cor);
+            const headers = document.querySelectorAll('header'); headers.forEach(h => { h.style.backgroundColor = cor; });
+            if(logo){
+                const imgs = document.querySelectorAll('header img'); imgs.forEach(im => { im.src = logo; });
+            }
+        }
+        async function adminCarregarMarca(){
+            await adminGetConfig();
+            document.getElementById('cfgAppName').value = adminConfig.app_name || 'ZapGarantia';
+            document.getElementById('cfgLogoUrl').value = adminConfig.logo_url || '';
+            document.getElementById('cfgCor').value = adminConfig.primary_color || '#2563eb';
+            document.getElementById('cfgCorTexto').value = adminConfig.primary_color || '#2563eb';
+            const prev = document.getElementById('cfgLogoPreview');
+            if(adminConfig.logo_url){ prev.src = adminConfig.logo_url; prev.classList.remove('hidden'); } else prev.classList.add('hidden');
+            document.getElementById('cfgCor').oninput = e => { document.getElementById('cfgCorTexto').value = e.target.value; };
+            document.getElementById('cfgCorTexto').oninput = e => { document.getElementById('cfgCor').value = e.target.value; };
+            document.getElementById('cfgLogoUrl').oninput = e => { const p = document.getElementById('cfgLogoPreview'); if(e.target.value){ p.src = e.target.value; p.classList.remove('hidden'); } else p.classList.add('hidden'); };
+        }
+        async function adminSalvarMarca(){
+            const nome = (document.getElementById('cfgAppName').value||'ZapGarantia').trim() || 'ZapGarantia';
+            const logo = (document.getElementById('cfgLogoUrl').value||'').trim();
+            const cor = (document.getElementById('cfgCorTexto').value||'#2563eb').trim() || '#2563eb';
+            await adminSalvarConfigItem('app_name', nome);
+            await adminSalvarConfigItem('logo_url', logo);
+            await adminSalvarConfigItem('primary_color', cor);
+            adminConfig.app_name = nome; adminConfig.logo_url = logo; adminConfig.primary_color = cor;
+            aplicarMarca();
+            alert('Marca salva! Nome, logo e cor já mudaram em todo o app.');
+        }
+        async function adminCarregarRecursos(){
+            await adminGetConfig();
+            const box = document.getElementById('adminRecursosLista');
+            box.innerHTML = RECURSOS_LISTA.map(r => {
+                const ativo = adminConfig[r.key] !== false; // padrão: ativo
+                return '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-2"><div><p class="font-bold text-sm">' + r.label + ' <span class="text-xs px-2 py-0.5 rounded ' + (ativo ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800') + '">' + (ativo ? 'Ativo' : 'Pausado') + '</span></p><p class="text-xs text-slate-600">' + r.desc + '</p></div><button onclick="adminToggleRecurso(\'' + r.key + '\')" class="shrink-0 px-3 py-2 rounded-lg font-bold text-xs ' + (ativo ? 'bg-amber-100 text-amber-900' : 'bg-emerald-600 text-white') + ' cursor-pointer">' + (ativo ? 'Pausar' : 'Ativar') + '</button></div>';
+            }).join('');
+        }
+        async function adminToggleRecurso(key){
+            const atual = adminConfig[key] !== false;
+            const novo = !atual;
+            await adminSalvarConfigItem(key, novo);
+            adminConfig[key] = novo;
+            alert((novo ? 'Ativado: ' : 'Pausado: ') + key);
+            adminCarregarRecursos();
+            aplicarRecursosVisiveis();
+        }
+        function aplicarRecursosVisiveis(){
+            // Esconde/mostra elementos conforme pausado - não apaga nada
+            const catOff = adminConfig.feat_catalog === false;
+            const resOff = adminConfig.feat_resolve === false;
+            const avalOff = adminConfig.feat_avaliacao === false;
+            const pdfOff = adminConfig.feat_pdf === false;
+            document.querySelectorAll('#btnCatalog, #view-catalog').forEach(e => { if(catOff) e.style.display = 'none'; });
+            document.querySelectorAll('a[href="/resolve/"]').forEach(e => { if(resOff) e.style.display = 'none'; });
+            const av = document.getElementById('avaliacaoBox'); if(av && avalOff) av.style.display = 'none';
+            const pdfBtn = document.getElementById('btnPdf'); if(pdfBtn && pdfOff) pdfBtn.style.display = 'none';
+        }
+        function adminAvalNota(n){
+            admAvalNotaSel = n;
+            for(let i=1;i<=5;i++){ const b = document.getElementById('admEst'+i); if(b) b.textContent = i <= n ? '⭐' : '☆'; }
+            document.getElementById('admAvalNotaTxt').textContent = n + ' de 5';
+        }
+        async function adminCarregarAvaliacoes(){
+            const sel = document.getElementById('admAvalUser');
+            sel.innerHTML = adminUsers.map(u => '<option value="' + u.id + '">' + esc(u.full_name||u.email) + ' - ' + esc(u.email) + '</option>').join('');
+            const { data } = await _supabase.from('professional_reviews').select('*').order('created_at', { ascending: false }).limit(50);
+            const lista = data || [];
+            document.getElementById('admAvalLista').innerHTML = lista.length ? lista.map(r => {
+                const dono = adminUsers.find(u => u.id === r.professional_id);
+                return '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"><div class="flex justify-between"><b>' + esc(dono ? dono.full_name : 'Profissional') + '</b><span>' + '⭐'.repeat(r.rating||0) + '</span></div><p>De: ' + esc(r.client_name||'') + ' • ' + (r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '') + '</p>' + (r.comment ? '<p class="text-slate-700">' + esc(r.comment) + '</p>' : '') + '<div class="flex gap-2"><button onclick="adminAumentarEstrela(\'' + r.id + '\',' + (r.rating||0) + ')" class="flex-1 py-1.5 bg-emerald-100 text-emerald-900 font-bold rounded-lg cursor-pointer">+ 1 estrela</button><button onclick="adminDiminuirEstrela(\'' + r.id + '\',' + (r.rating||0) + ')" class="flex-1 py-1.5 bg-amber-100 text-amber-900 font-bold rounded-lg cursor-pointer">- 1 estrela</button><button onclick="adminExcluirAvaliacao(\'' + r.id + '\')" class="flex-1 py-1.5 bg-red-100 text-red-700 font-bold rounded-lg cursor-pointer">Excluir</button></div></div>';
+            }).join('') : '<p class="text-xs text-slate-600 text-center py-3">Nenhuma avaliação ainda.</p>';
+        }
+        async function adminAdicionarAvaliacao(){
+            const profId = document.getElementById('admAvalUser').value;
+            if(!admAvalNotaSel){ alert('Escolha de 1 a 5 estrelas.'); return; }
+            const nome = (document.getElementById('admAvalNome').value||'').trim();
+            if(!nome){ alert('Digite o nome de quem avaliou.'); return; }
+            const coment = (document.getElementById('admAvalComent').value||'').trim();
+            const { error } = await _supabase.from('professional_reviews').insert([{ professional_id: profId, client_name: nome, rating: admAvalNotaSel, comment: coment || null }]);
+            if(error){ alert('Não foi possível adicionar: ' + error.message); return; }
+            alert('Avaliação adicionada! A média desse profissional já subiu.');
+            admAvalNotaSel = 0; for(let i=1;i<=5;i++){ const b = document.getElementById('admEst'+i); if(b) b.textContent = '☆'; }
+            document.getElementById('admAvalNotaTxt').textContent = '';
+            adminCarregarAvaliacoes();
+            if(avaliacaoProfId === profId) carregarAvaliacoes(profId);
+        }
+        async function adminExcluirAvaliacao(id){
+            if(!confirm('Excluir esta avaliação? A média vai recalcular.')) return;
+            await _supabase.from('professional_reviews').delete().eq('id', id);
+            adminCarregarAvaliacoes();
+        }
+        async function adminAumentarEstrela(id, atual){
+            if(atual >= 5){ alert('Já está com 5 estrelas, o máximo.'); return; }
+            await _supabase.from('professional_reviews').update({ rating: atual + 1 }).eq('id', id);
+            adminCarregarAvaliacoes();
+        }
+        async function adminDiminuirEstrela(id, atual){
+            if(atual <= 1){ if(confirm('Está com 1 estrela. Quer excluir esta avaliação para baixar a média?')) await _supabase.from('professional_reviews').delete().eq('id', id); adminCarregarAvaliacoes(); return; }
+            await _supabase.from('professional_reviews').update({ rating: atual - 1 }).eq('id', id);
+            adminCarregarAvaliacoes();
+        }
+        async function adminToggleCatalogUsuario(userId){
+            const { data } = await _supabase.from('profiles').select('catalog_hidden, full_name').eq('id', userId).single();
+            const atual = data?.catalog_hidden === true;
+            const { error } = await _supabase.from('profiles').update({ catalog_hidden: !atual }).eq('id', userId);
+            if(error){ alert('Não foi possível mudar: ' + error.message + ' - rode o SQL de alterar tabela primeiro.'); return; }
+            alert((!atual ? 'Catálogo ESCONDIDO para ' : 'Catálogo MOSTRADO de novo para ') + (data?.full_name||'este usuário'));
+        }
+        function adminAbrirAvaliacoesUsuario(userId){
+            adminTab('avaliacoes');
+            setTimeout(() => { const s = document.getElementById('admAvalUser'); if(s) s.value = userId; }, 300);
         }
 
         window.onload = () => {
