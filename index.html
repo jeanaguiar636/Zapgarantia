@@ -363,6 +363,26 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     </div>
                 </div>
                 <div id="myPosts" class="space-y-2"></div>
+            <!-- AVALIAÇÃO DO PROFISSIONAL - só acrescentado, não mexe no resto -->
+            <div id="avaliacaoBox" class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
+                <p class="text-sm font-bold text-slate-900">⭐ Avaliação do profissional</p>
+                <div id="avaliacaoMedia" class="text-xs text-slate-700">Carregando avaliações...</div>
+                <div>
+                    <p class="text-xs font-semibold mb-1">Sua avaliação:</p>
+                    <div class="flex gap-1 items-center text-3xl">
+                        <button id="estrela1" onclick="selecionarNota(1)" class="cursor-pointer bg-transparent border-0">☆</button>
+                        <button id="estrela2" onclick="selecionarNota(2)" class="cursor-pointer bg-transparent border-0">☆</button>
+                        <button id="estrela3" onclick="selecionarNota(3)" class="cursor-pointer bg-transparent border-0">☆</button>
+                        <button id="estrela4" onclick="selecionarNota(4)" class="cursor-pointer bg-transparent border-0">☆</button>
+                        <button id="estrela5" onclick="selecionarNota(5)" class="cursor-pointer bg-transparent border-0">☆</button>
+                        <span id="avaliacaoNotaTexto" class="text-xs text-slate-700 ml-2"></span>
+                    </div>
+                </div>
+                <input id="avaliacaoNome" type="text" placeholder="Seu nome" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none">
+                <textarea id="avaliacaoComentario" rows="2" placeholder="Como foi o serviço? (opcional)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none"></textarea>
+                <button onclick="enviarAvaliacao()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Enviar avaliação</button>
+                <div id="avaliacaoLista" class="space-y-2"></div>
+            </div>
             </div>
         </div>
 
@@ -1688,7 +1708,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const cv = document.getElementById('mpCoverImg');
             if (/^https:\/\//i.test(u.cover_url || '')) { cv.src = u.cover_url; cv.classList.remove('hidden'); } else { cv.removeAttribute('src'); cv.classList.add('hidden'); }
             refreshProfileLink();
-            closePostForm(); loadMyPosts();
+            closePostForm(); loadMyPosts(); carregarAvaliacoes(currentUser.id);
         }
         async function saveMyProfile() {
             const btn = document.getElementById('btnSaveMyProfile'), label = btn.textContent;
@@ -2401,6 +2421,60 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         async function manualCheckPayment() {
             if (await checkPlanIsPro()) { location.reload(); }
             else alert('Pagamento ainda não confirmado. Pode levar alguns segundos após pagar.');
+        }
+
+
+        // ---------- AVALIAÇÃO DO PROFISSIONAL - só acrescentado ----------
+        let avaliacaoNota = 0;
+        let avaliacaoProfId = null;
+        function selecionarNota(n){
+            avaliacaoNota = n;
+            for(let i=1;i<=5;i++){ const b = document.getElementById('estrela'+i); if(b) b.textContent = i <= n ? '⭐' : '☆'; }
+            const tt = document.getElementById('avaliacaoNotaTexto'); if(tt) tt.textContent = n ? n + ' de 5 estrelas' : '';
+        }
+        function estrelasHTML(media){
+            let s = '';
+            for(let i=1;i<=5;i++){ s += media >= i ? '⭐' : (media >= i-0.5 ? '⭐' : '☆'); }
+            return s;
+        }
+        async function carregarAvaliacoes(profId){
+            if(!profId) return;
+            avaliacaoProfId = profId;
+            const mediaEl = document.getElementById('avaliacaoMedia');
+            const listEl = document.getElementById('avaliacaoLista');
+            if(!mediaEl || !listEl) return;
+            try{
+                const { data, error } = await _supabase.from('professional_reviews').select('*').eq('professional_id', profId).order('created_at', { ascending: false });
+                if(error) throw error;
+                const lista = data || [];
+                if(!lista.length){
+                    mediaEl.innerHTML = 'Ainda não tem avaliação. Seja o primeiro a avaliar!';
+                } else {
+                    const soma = lista.reduce((a,b)=>a + (b.rating||0), 0);
+                    const media = soma / lista.length;
+                    mediaEl.innerHTML = '<span style="font-size:20px;">' + estrelasHTML(media) + '</span> <b>' + media.toFixed(1) + ' de 5</b> • ' + lista.length + ' avaliação(ões)';
+                }
+                listEl.innerHTML = lista.map(r => {
+                    const d = r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '';
+                    return '<div class="border-t border-slate-100 pt-2"><p class="text-xs"><b>' + esc(r.client_name||'Cliente') + '</b> <span>' + estrelasHTML(r.rating||0) + '</span> <span class="text-slate-500">' + d + '</span></p>' + (r.comment ? '<p class="text-xs text-slate-700 mt-1">' + esc(r.comment) + '</p>' : '') + '</div>';
+                }).join('');
+            }catch(e){ if(mediaEl) mediaEl.textContent = 'Não foi possível carregar as avaliações.'; }
+        }
+        async function enviarAvaliacao(){
+            if(!avaliacaoProfId && currentUser) avaliacaoProfId = currentUser.id;
+            if(!avaliacaoProfId){ alert('Não foi possível identificar o profissional.'); return; }
+            if(!avaliacaoNota){ alert('Escolha de 1 a 5 estrelas.'); return; }
+            const nome = (document.getElementById('avaliacaoNome')?.value || '').trim();
+            if(!nome){ alert('Digite seu nome.'); return; }
+            const comentario = (document.getElementById('avaliacaoComentario')?.value || '').trim();
+            const { error } = await _supabase.from('professional_reviews').insert([{ professional_id: avaliacaoProfId, client_name: nome, rating: avaliacaoNota, comment: comentario || null }]);
+            if(error){ alert('Não foi possível enviar a avaliação. Tente de novo.'); return; }
+            alert('Obrigado! Sua avaliação foi enviada.');
+            avaliacaoNota = 0;
+            for(let i=1;i<=5;i++){ const b = document.getElementById('estrela'+i); if(b) b.textContent = '☆'; }
+            const nt = document.getElementById('avaliacaoNotaTexto'); if(nt) nt.textContent = '';
+            const cn = document.getElementById('avaliacaoComentario'); if(cn) cn.value = '';
+            carregarAvaliacoes(avaliacaoProfId);
         }
 
         window.onload = () => {
