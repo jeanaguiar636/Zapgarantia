@@ -91,6 +91,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             #docGallery > div, #finalGallery > div, #docMaterialsWrap, #finalSection > div, #printableArea img { break-inside: avoid; page-break-inside: avoid; }
         }
     </style>
+
+    <style id="zg-fix-catalogo-fotos">
+      /* Documento do cliente e do profissional: catálogo em grade de 2, rolando para o lado */
+      #matSuggestList { display: flex !important; overflow-x: auto !important; gap: 12px !important; padding-bottom: 8px !important; scroll-snap-type: x mandatory !important; flex-wrap: nowrap !important; }
+      #matSuggestList > a { min-width: 48% !important; flex: 0 0 48% !important; scroll-snap-align: start !important; }
+      /* Galeria do documento: sempre 2 colunas, todas as fotos */
+      #docGallery { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+      #docGallery figure { margin: 0; }
+      #docGallery figcaption { font-size: 11px; color: #64748b; margin-top: 4px; }
+      #finalGallery { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+      @media print {
+        #matSuggest, #featuredBannerDoc, #featuredBannerDash, #view-catalog, #catalogList { display: none !important; }
+      }
+    </style>
 </head>
 <script>
   (function(){
@@ -961,6 +975,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     image_url: images[0] || '',
                     video_url: videos[0] || '',
                     images: images,
+                    photos: images,
                     videos: videos,
                     video_link: videoLink,
                     professional_id: currentUser.id,
@@ -1010,20 +1025,36 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
             const mediaContainer = document.getElementById('docMediaContainer');
             mediaContainer.classList.add('hidden');
-            const images = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image_url ? [item.image_url] : []);
-            const videos = (Array.isArray(item.videos) && item.videos.length) ? item.videos : (item.video_url ? [item.video_url] : []);
+            // ZG-FIX: junta TODAS as fotos do orçamento (images, photos, service_images, image_url) - pode vir como texto JSON
+            const zgParseLista = (v) => { if (!v) return []; if (typeof v === 'string') { try { const p = JSON.parse(v); return Array.isArray(p) ? p : [v]; } catch (e) { return [v]; } } return Array.isArray(v) ? v : [v]; };
+            let images = [];
+            ['images','photos','service_images','fotos'].forEach(k => { images = images.concat(zgParseLista(item[k])); });
+            if (item.image_url) images.unshift(item.image_url);
+            if (item.photo_url) images.unshift(item.photo_url);
+            images = [...new Set(images.map(u => (u||'').trim()).filter(Boolean))];
+            let videos = [];
+            ['videos','video_urls'].forEach(k => { videos = videos.concat(zgParseLista(item[k])); });
+            if (item.video_url) videos.unshift(item.video_url);
+            videos = [...new Set(videos.map(u => (u||'').trim()).filter(Boolean))];
             galleryImages = images;
             document.getElementById('docImageError').classList.add('hidden');
             const gal = document.getElementById('docGallery'); gal.innerHTML = '';
             images.forEach((u, i) => {
                 const box = document.createElement('div');
-                if (images.length === 1) box.className = 'col-span-2';
+                box.style.margin = '0';
+                const cap = document.createElement('p');
+                cap.textContent = 'Foto ' + (i + 1) + ' de ' + images.length + ' - prova do serviço';
+                cap.style.cssText = 'font-size:11px;color:#64748b;margin-top:4px;';
+                // guarda legenda para colocar depois da imagem
+                box.dataset.cap = cap.textContent;
                 const im = document.createElement('img');
                 im.src = u; im.alt = 'Foto ' + (i + 1);
                 im.className = 'w-full ' + (images.length === 1 ? 'h-56' : 'h-32') + ' object-cover rounded-xl border border-slate-200 cursor-zoom-in bg-slate-100';
                 im.onclick = () => { galleryImages = images; openLightbox(i); };
                 im.onerror = imgFailed;
-                box.appendChild(im); gal.appendChild(box);
+                box.appendChild(im);
+                const capEl = document.createElement('p'); capEl.textContent = box.dataset.cap; capEl.style.cssText = 'font-size:11px;color:#64748b;margin-top:4px;'; box.appendChild(capEl);
+                gal.appendChild(box);
             });
             const vids = document.getElementById('docVideos'); vids.innerHTML = '';
             videos.forEach(u => {
@@ -1197,6 +1228,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const id = currentContract.id;
             // cópia do documento com largura fixa de folha A4 (evita PDF cortado ou vazio no celular)
             const clone = document.getElementById('printableArea').cloneNode(true);
+            // ZG-FIX: catálogo nunca vai para o PDF
+            clone.querySelectorAll('#matSuggest, #featuredBannerDoc, #featuredBannerDash, #catalogList, #view-catalog, [data-catalog]').forEach(e => e.remove());
             let holder = null;
             try {
                 label.textContent = 'Preparando...';
@@ -1387,7 +1420,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         // ---------- serviço pronto (segunda etapa, mesmo link) ----------
         function renderFinal(item) {
-            const imgs = Array.isArray(item.final_images) ? item.final_images : [];
+            let imgs = item.final_images; if (typeof imgs === 'string') { try { imgs = JSON.parse(imgs); } catch (e) { imgs = [imgs]; } } if (!Array.isArray(imgs)) imgs = imgs ? [imgs] : []; imgs = [...new Set(imgs.map(u => (u||'').trim()).filter(Boolean))];
             const ready = !!item.final_ready_at, fsigned = !!item.final_signed_at;
             const editable = !clientMode && !fsigned && (!item.professional_id || !currentUser || item.professional_id === currentUser.id);
             document.getElementById('finalSection').classList.toggle('hidden', !(ready || (!clientMode && imgs.length)));
@@ -1829,7 +1862,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const { data } = await _supabase.rpc('get_material_suggestions', { p_token: token });
             if (!currentContract || currentContract.id !== item.id || !Array.isArray(data) || !data.length) return;
             hasSuggest = true;
-            document.getElementById('matSuggestList').innerHTML = data.map(i => `<a href="${esc(safeUrl(i.affiliate_url))}" target="_blank" rel="noopener noreferrer sponsored" class="shrink-0 w-36 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            document.getElementById('matSuggestList').innerHTML = data.map(i => `<a href="${esc(safeUrl(i.affiliate_url))}" target="_blank" rel="noopener noreferrer sponsored" class="shrink-0 w-[48%] min-w-[48%] bg-white border border-slate-200 rounded-xl overflow-hidden" style="scroll-snap-align:start">
                 ${i.image_url ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" class="w-full h-24 object-cover bg-slate-100">` : ''}
                 <div class="p-2 space-y-1"><p class="text-xs font-semibold text-slate-900 line-clamp-2">${esc(i.title)}</p>
                 ${i.price != null ? `<p class="text-sm font-black text-blue-700">${esc(fmtPrice(i.price))}</p>` : ''}
@@ -2381,13 +2414,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             if (location.hash.includes('type=recovery')) showRecovery(); else initApp();
         };
     </script>
-        <div style="margin-top:12px">
-  <label>Fotos do serviço - pode colocar várias (orçamento + entrega)</label>
-  <div id="listaFotos"></div>
-  <button type="button" onclick="criarCampoFoto('orcamento')" style="background:#fff;color:#2563eb;border:1px solid #bfdbfe">+ Adicionar outra foto</button>
-  <button type="button" onclick="criarCampoFoto('entrega')" style="background:#fff;color:#16a34a;border:1px solid #bbf7d0">+ Adicionar foto da entrega</button>
-  <p class="small">Cada foto vira prova do trabalho. Vai aparecer tudo no link do cliente e tudo no PDF.</p>
-</div>
 <script src="imagens.js"></script>
 <script src="fotos-todas.js"></script></body>
 </html>
