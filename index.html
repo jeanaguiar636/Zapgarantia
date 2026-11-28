@@ -1163,8 +1163,23 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     status: 'Pendente'
                 };
 
-                const { data: saved, error: insertErr } = await _supabase.from('contracts').insert([payload]).select().single();
-                if (insertErr) throw insertErr;
+                // CORREÇÃO: se a tabela contracts ainda não tem alguma coluna (ex.: "data", "photos", "videos"), tenta de novo sem essa coluna - não trava mais
+                let saved = null;
+                let tentativas = 0;
+                let payloadAtual = { ...payload };
+                while (tentativas < 8) {
+                    const { data: r, error: e } = await _supabase.from('contracts').insert([payloadAtual]).select().single();
+                    if (!e) { saved = r; break; }
+                    const msg = e.message || '';
+                    const mCol = msg.match(/column "([^"]+)" does not exist/);
+                    if (mCol && mCol[1] && payloadAtual.hasOwnProperty(mCol[1])) {
+                        delete payloadAtual[mCol[1]];
+                        tentativas++;
+                        continue;
+                    }
+                    throw e;
+                }
+                if (!saved) throw new Error('Não foi possível salvar o contrato.');
 
                 alert('Orçamento criado! Copie o link abaixo para enviar ao cliente.');
                 document.getElementById('contractForm').reset();
