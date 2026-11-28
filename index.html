@@ -1163,13 +1163,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     status: 'Pendente'
                 };
 
-                // CORREÇÃO: se a tabela contracts ainda não tem alguma coluna (ex.: "data", "photos", "videos"), tenta de novo sem essa coluna - não trava mais
+                // CORREÇÃO v3: salva sem usar .select() - o erro "column data does not exist" vinha do SELECT * com cache velho do Supabase, não do INSERT
                 let saved = null;
                 let tentativas = 0;
                 let payloadAtual = { ...payload };
+                // Tenta primeiro só com colunas básicas que com certeza existem
+                const payloadMinimo = { id: payloadAtual.id, client_name: payloadAtual.client_name, service_value: payloadAtual.service_value, warranty_period: payloadAtual.warranty_period, service_desc: payloadAtual.service_desc, materials: payloadAtual.materials, materials_category: payloadAtual.materials_category, image_url: payloadAtual.image_url, professional_id: payloadAtual.professional_id, status: payloadAtual.status };
                 while (tentativas < 8) {
-                    const { data: r, error: e } = await _supabase.from('contracts').insert([payloadAtual]).select().single();
-                    if (!e) { saved = r; break; }
+                    // Sem .select() para não travar no cache do "data"
+                    const { error: e } = await _supabase.from('contracts').insert([payloadAtual]);
+                    if (!e) { saved = { ...payloadAtual }; break; }
                     const msg = e.message || '';
                     const mCol = msg.match(/column "([^"]+)" does not exist/);
                     if (mCol && mCol[1] && payloadAtual.hasOwnProperty(mCol[1])) {
@@ -1177,9 +1180,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         tentativas++;
                         continue;
                     }
+                    // Se ainda falhar, tenta só com o mínimo
+                    if (tentativas === 0) { payloadAtual = { ...payloadMinimo }; tentativas++; continue; }
                     throw e;
                 }
                 if (!saved) throw new Error('Não foi possível salvar o contrato.');
+                // Tenta buscar o contrato salvo só com colunas básicas, sem SELECT *
+                try {
+                    const { data: buscado } = await _supabase.from('contracts').select('id,client_name,service_value,warranty_period,service_desc,materials,materials_category,image_url,professional_id,status,public_token,signed_name,signed_at').eq('id', saved.id).maybeSingle();
+                    if (buscado) saved = { ...saved, ...buscado };
+                } catch (e2) { /* se a busca falhar, usa o que já salvou */ }
 
                 alert('Orçamento criado! Copie o link abaixo para enviar ao cliente.');
                 document.getElementById('contractForm').reset();
