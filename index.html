@@ -170,8 +170,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             <p id="refBanner" class="hidden text-center text-sm font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5"></p>
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
                 <div class="text-center space-y-1">
-                    <h1 class="text-xl font-bold text-slate-900">Portal do Profissional</h1>
-                    <p class="text-xs text-slate-700">Faça login ou crie sua conta para emitir termos de garantia.</p>
+                    <h1 class="text-xl font-bold text-slate-900">Entrar no ZapGarantia</h1>
+                    <p class="text-xs text-slate-700">Profissional ou Cliente. Faça login ou crie sua conta. Profissional emite termos de garantia. Cliente pede orçamentos e avalia.</p>
                 </div>
 
                 <div class="flex border-b border-slate-200">
@@ -194,6 +194,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
                 <form id="registerForm" class="space-y-3 hidden" onsubmit="handleRegister(event)">
                     <div>
+                        <label class="block text-xs font-semibold text-slate-800 uppercase mb-1">Que tipo de conta você quer?</label>
+                        <input type="hidden" id="regTipoConta" value="professional">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btnTipoProfissional" onclick="setTipoConta('professional')" class="py-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-800 font-bold text-xs cursor-pointer">🔧 Sou Profissional<br><span class="font-normal text-slate-600">Quero oferecer serviços</span></button>
+                            <button type="button" id="btnTipoCliente" onclick="setTipoConta('client')" class="py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer">👤 Sou Cliente<br><span class="font-normal text-slate-600">Quero contratar</span></button>
+                        </div>
+                        <p id="tipoContaAjuda" class="text-xs text-slate-600 mt-1">Profissional: cria orçamentos, posta serviços, recebe pedidos. Cliente: pede orçamentos, vê seus orçamentos e avalia.</p>
+                    </div>
+                    <div>
                         <label class="block text-xs font-semibold text-slate-800 uppercase mb-1">Nome Completo</label>
                         <input type="text" id="regName" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none">
                     </div>
@@ -211,6 +220,41 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     </div>
                     <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm transition cursor-pointer">Criar Conta Gratuita</button>
                 </form>
+            </div>
+        </div>
+
+        <!-- PAINEL DO CLIENTE - NOVO, não mexe no painel do profissional -->
+        <div id="view-cliente" class="hidden space-y-5">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex justify-between items-center">
+                    <div><h1 class="text-lg font-bold text-slate-900" id="welcomeCliente">Olá, Cliente</h1><p class="text-xs text-slate-700">Painel do Cliente - peça orçamentos, acompanhe e avalie.</p></div>
+                    <button onclick="logout()" class="text-xs bg-slate-100 px-3 py-2 rounded-lg font-semibold cursor-pointer">Sair</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="document.getElementById('clienteBusca').focus(); document.getElementById('clienteBusca').scrollIntoView({behavior:'smooth'})" class="bg-blue-600 text-white font-bold py-3 rounded-xl text-xs cursor-pointer">🔍 Buscar profissional</button>
+                    <button onclick="carregarMeusPedidosCliente()" class="bg-emerald-600 text-white font-bold py-3 rounded-xl text-xs cursor-pointer">📋 Meus pedidos</button>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase mb-1">Buscar profissional por nome ou profissão</label>
+                    <div class="flex gap-2">
+                        <input id="clienteBusca" placeholder="Ex.: Eletricista, Pintor, Jardineiro..." class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <button onclick="buscarProfissionalCliente()" class="bg-blue-600 text-white font-bold px-4 rounded-xl text-xs cursor-pointer">Buscar</button>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">Dica: toque em <b>Ver perfil público</b> para ver avaliações e pedir orçamento.</p>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex justify-between items-center"><h2 class="font-bold text-sm">📋 Meus pedidos de orçamento</h2><button onclick="carregarMeusPedidosCliente()" class="text-xs bg-slate-100 px-3 py-1.5 rounded-lg font-semibold cursor-pointer">Atualizar</button></div>
+                <div id="listaPedidosCliente" class="space-y-2"><p class="text-xs text-slate-600 text-center py-2">Carregando seus pedidos...</p></div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <h2 class="font-bold text-sm">⭐ Minhas avaliações</h2>
+                <p class="text-xs text-slate-600">Você só pode avaliar se estiver logado como Cliente. Toque em Ver perfil público de um profissional para avaliar.</p>
+                <button onclick="window.open('perfil.html','_blank')" class="w-full bg-white border border-slate-200 font-bold py-3 rounded-xl text-xs cursor-pointer">Ver perfil público / Avaliar profissional</button>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                <h2 class="font-bold text-sm mb-1">Você é Cliente, não Profissional</h2>
+                <p class="text-xs text-slate-600">Conta de Cliente não cria orçamentos nem aparece como profissional para outros. Se você também é profissional e quer oferecer serviços, crie outra conta com outro e-mail escolhendo <b>Sou Profissional</b>.</p>
             </div>
         </div>
 
@@ -951,6 +995,44 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             }
         }
 
+
+        // ---------- CONTA CLIENTE x PROFISSIONAL ----------
+        function setTipoConta(tipo){
+            const inp = document.getElementById('regTipoConta'); if(inp) inp.value = tipo;
+            const bP = document.getElementById('btnTipoProfissional'), bC = document.getElementById('btnTipoCliente');
+            if(bP) bP.className = tipo === 'professional' ? "py-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-800 font-bold text-xs cursor-pointer" : "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer";
+            if(bC) bC.className = tipo === 'client' ? "py-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-xs cursor-pointer" : "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer";
+            const ajuda = document.getElementById('tipoContaAjuda');
+            if(ajuda) ajuda.textContent = tipo === 'client' ? 'Cliente: você vai pedir orçamentos, acompanhar seus pedidos e avaliar profissionais. Não aparece como profissional.' : 'Profissional: cria orçamentos, posta serviços, recebe pedidos. Aparece na busca para clientes.';
+        }
+        function ehCliente(perfil, authUser){
+            if(perfil && (perfil.user_type === 'client' || perfil.role === 'client' || perfil.account_type === 'client')) return true;
+            const meta = authUser && authUser.user_metadata ? authUser.user_metadata : {};
+            if(meta.user_type === 'client' || meta.role === 'client' || meta.account_type === 'client') return true;
+            return false;
+        }
+        async function carregarMeusPedidosCliente(){
+            const box = document.getElementById('listaPedidosCliente'); if(!box || !currentUser) return;
+            box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">Carregando...</p>';
+            // Tenta por client_id, se não tiver coluna, tenta por client_email
+            let lista = [];
+            let { data, error } = await _supabase.from('quote_requests').select('*').eq('client_id', currentUser.id).order('created_at', {ascending:false}).limit(20);
+            if(error){
+                const r2 = await _supabase.from('quote_requests').select('*').eq('client_email', currentUser.email).order('created_at', {ascending:false}).limit(20);
+                data = r2.data; error = r2.error;
+            }
+            if(error){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">Nenhum pedido ainda. Busque um profissional acima e toque em Pedir orçamento.</p>'; return; }
+            lista = data || [];
+            if(!lista.length){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">Nenhum pedido ainda. Busque um profissional acima e toque em Pedir orçamento.</p>'; return; }
+            box.innerHTML = lista.map(p => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"><div class="flex justify-between gap-2"><span class="font-bold text-sm">' + esc(p.professional_name || p.professional_id || 'Profissional') + '</span><span class="text-slate-500">' + (p.created_at ? new Date(p.created_at).toLocaleDateString('pt-BR') : '') + '</span></div><p class="text-slate-700">' + esc(p.note || p.message || p.description || '') + '</p><p class="text-slate-600">Status: <b>' + esc(p.status || 'Pendente') + '</b></p></div>').join('');
+        }
+        function buscarProfissionalCliente(){
+            const q = (document.getElementById('clienteBusca').value || '').trim();
+            if(!q){ alert('Digite o que você procura. Ex.: Eletricista'); return; }
+            // Abre a busca pública - não tira nada, só leva para onde já tem profissionais
+            window.open('perfil.html?busca=' + encodeURIComponent(q), '_blank');
+        }
+
         async function handleRegister(e) {
             e.preventDefault();
             const name = document.getElementById('regName').value;
@@ -958,12 +1040,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const whatsapp = document.getElementById('regWhatsapp').value;
             const password = document.getElementById('regPassword').value;
 
-            // O perfil é criado automaticamente no banco (trigger) a partir destes dados.
-            const { data, error } = await _supabase.auth.signUp({ email, password, options: { data: { full_name: name, whatsapp, ref_code: storedRef() } } });
+            // NOVO: conta de cliente ou profissional - o perfil é criado automaticamente no banco (trigger) a partir destes dados.
+            const tipoConta = document.getElementById('regTipoConta') ? document.getElementById('regTipoConta').value : 'professional';
+            const { data, error } = await _supabase.auth.signUp({ email, password, options: { data: { full_name: name, whatsapp, ref_code: storedRef(), user_type: tipoConta, role: tipoConta, account_type: tipoConta } } });
             if (error) { alert('Erro no registo: ' + error.message); return; }
 
             if (data.user) {
-                alert('Conta criada com sucesso! Faça login e toque em "Baixar o app no celular" para instalar.');
+                const _tipo = document.getElementById('regTipoConta') ? document.getElementById('regTipoConta').value : 'professional'; alert(_tipo === 'client' ? 'Conta de Cliente criada com sucesso! Faça login para pedir orçamentos e avaliar profissionais.' : 'Conta criada com sucesso! Faça login e toque em "Baixar o app no celular" para instalar.');
                 switchAuthTab('login');
             }
         }
@@ -1001,6 +1084,31 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
 
         async function loadDashboard() {
+            // Se for Cliente, mostra o painel do Cliente, não o do Profissional
+            try {
+                const { data: _sess } = await _supabase.auth.getUser();
+                const _perfilTmp = await _supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+                const _perfil = _perfilTmp.data;
+                if (_perfil && ehCliente(_perfil, _sess ? _sess.user : null)) {
+                    userProfile = _perfil;
+                    document.getElementById('view-auth').classList.add('hidden');
+                    document.getElementById('view-cliente').classList.remove('hidden');
+                    document.getElementById('view-dashboard').classList.add('hidden');
+                    const wc = document.getElementById('welcomeCliente'); if (wc) wc.textContent = 'Olá, ' + (_perfil.full_name || 'Cliente');
+                    carregarMeusPedidosCliente();
+                    return;
+                }
+                // Se o perfil ainda não tem user_type mas o auth já tem client, corrige o perfil
+                if (_sess && _sess.user && _sess.user.user_metadata && _sess.user.user_metadata.user_type === 'client' && _perfil && !_perfil.user_type) {
+                    try { await _supabase.from('profiles').update({ user_type: 'client', role: 'client', account_type: 'client' }).eq('id', currentUser.id); } catch(e){}
+                    document.getElementById('view-auth').classList.add('hidden');
+                    document.getElementById('view-cliente').classList.remove('hidden');
+                    document.getElementById('view-dashboard').classList.add('hidden');
+                    const wc2 = document.getElementById('welcomeCliente'); if (wc2) wc2.textContent = 'Olá, ' + (_perfil.full_name || 'Cliente');
+                    carregarMeusPedidosCliente();
+                    return;
+                }
+            } catch(e){}
             document.getElementById('view-dashboard').classList.remove('hidden');
             
             const { data: profile } = await _supabase.from('profiles').select('*').eq('id', currentUser.id).single();
