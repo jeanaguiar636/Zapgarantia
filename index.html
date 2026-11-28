@@ -258,6 +258,41 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <div id="listaPertoLojas" class="space-y-2"></div>
             </div>
 
+            <!-- CALCULADORA / SIMULADOR DE ORÇAMENTO - NOVO, não mexe em nada que já existe -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex justify-between items-center"><h2 class="font-bold text-sm">🧮 Calculadora de Orçamento - Simulador</h2><button onclick="carregarSimulados()" class="text-xs bg-slate-100 px-3 py-1.5 rounded-lg font-semibold cursor-pointer">Atualizar</button></div>
+                <p class="text-xs text-slate-600">Simule aqui antes de mandar para o cliente. Fica salvo. Depois, na hora de criar o orçamento, é só tocar em <b>Usar orçamento simulado</b>.</p>
+                <div>
+                    <label class="block text-xs font-semibold uppercase mb-1">Profissão / Categoria</label>
+                    <select id="simProfissao" onchange="trocarTipoCalculadora()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"><option value="Mecânico">Mecânico - por hora + peças</option><option value="Pedreiro">Pedreiro - por m²</option><option value="Pintor">Pintor - por m²</option><option value="Eletricista">Eletricista - por hora / ponto</option><option value="Encanador">Encanador - por hora / ponto</option><option value="Marceneiro">Marceneiro - por m² / hora</option><option value="Jardineiro">Jardineiro - por m² / hora</option><option value="Outro">Outro - valor livre</option></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase mb-1">O que vai fazer? Descreva o serviço</label>
+                    <textarea id="simDescricao" rows="2" placeholder="Ex.: Mecânico: Trocar motor do carro, revisão completa. / Pedreiro: Levantar parede de 20m². / Pintor: Pintar parede de 30m²." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+                </div>
+                <!-- MECÂNICO / HORA -->
+                <div id="simBlocoHora" class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold uppercase mb-1">Horas de trabalho</label><input id="simHoras" type="number" step="0.5" min="0" placeholder="Ex.: 5" oninput="calcularSimulado()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></div>
+                    <div><label class="block text-xs font-semibold uppercase mb-1">Valor da sua hora (R$)</label><input id="simValorHora" type="text" inputmode="decimal" placeholder="Ex.: 80,00" oninput="calcularSimulado()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></div>
+                </div>
+                <!-- PEDREIRO / PINTOR / M² -->
+                <div id="simBlocoM2" class="hidden grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-semibold uppercase mb-1">Quantos m²?</label><input id="simM2" type="number" step="0.1" min="0" placeholder="Ex.: 20" oninput="calcularSimulado()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></div>
+                    <div><label class="block text-xs font-semibold uppercase mb-1">Valor por m² (R$)</label><input id="simValorM2" type="text" inputmode="decimal" placeholder="Ex.: 45,00" oninput="calcularSimulado()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase mb-1">Valor das peças / material (R$) - opcional</label>
+                    <input id="simValorPecas" type="text" inputmode="decimal" placeholder="Ex.: 350,00 - se não tiver peças, deixa 0" oninput="calcularSimulado()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-center">
+                    <p class="text-xs text-slate-600">Resultado calculado</p>
+                    <p id="simResultado" class="text-xl font-black text-blue-800">R$ 0,00</p>
+                    <p id="simConta" class="text-xs text-slate-600"></p>
+                </div>
+                <button onclick="salvarSimulado()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">💾 Salvar simulado</button>
+                <div id="listaSimulados" class="space-y-2"><p class="text-xs text-slate-600 text-center py-2">Carregando simulados salvos...</p></div>
+            </div>
+
             <!-- PEDIDOS DE ORÇAMENTO RECEBIDOS - vem do botão Pedir orçamento no perfil público -->
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
                 <div class="flex justify-between items-center">
@@ -555,6 +590,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <div class="flex justify-between items-center mb-5">
                     <div><h1 class="text-xl font-bold text-slate-900">Gerar Termo de Serviço</h1><p class="text-xs text-emerald-700 font-semibold">versão 30 · perfil estilo rede social</p></div>
                     <button onclick="goHome()" class="text-xs text-slate-600 font-medium cursor-pointer">Voltar</button>
+                </div>
+                <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 space-y-2">
+                    <p class="font-bold text-xs">🧮 Usar orçamento simulado já existente</p>
+                    <p class="text-xs text-slate-600">Escolha um simulado que você já salvou. Ele preenche Descrição e Valor Total sozinho. Categoria: <span id="simCategoriaAtual" class="font-bold"></span></p>
+                    <select id="selectSimuladoUsar" onchange="usarSimuladoNoOrcamento()" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm"><option value="">Escolha um simulado salvo...</option></select>
+                    <button type="button" onclick="carregarSimuladosParaUsar()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-xl text-xs cursor-pointer">Carregar meus simulados</button>
                 </div>
                 <form id="contractForm" class="space-y-4" onsubmit="saveContract(event)">
                     <div>
@@ -2973,7 +3014,111 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             document.getElementById('pertoStatus').textContent = '✅ Pronto!';
         }
 
+
+        // ---------- CALCULADORA / SIMULADOR DE ORÇAMENTO ----------
+        function parseBRL(v){ if(!v) return 0; return parseFloat(String(v).replace(/\./g,'').replace(',','.')) || 0; }
+        function fmtBRL(v){ return 'R$ ' + Number(v||0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+        function trocarTipoCalculadora(){
+            const prof = document.getElementById('simProfissao').value || '';
+            const ehM2 = ['Pedreiro','Pintor','Marceneiro','Jardineiro'].includes(prof);
+            const ehHora = ['Mecânico','Eletricista','Encanador'].includes(prof);
+            document.getElementById('simBlocoM2').classList.toggle('hidden', !ehM2);
+            document.getElementById('simBlocoHora').classList.toggle('hidden', !ehHora && prof !== 'Outro');
+            if(prof === 'Outro'){ document.getElementById('simBlocoM2').classList.remove('hidden'); }
+            document.getElementById('simCategoriaAtual').textContent = prof;
+            calcularSimulado();
+        }
+        function calcularSimulado(){
+            const prof = document.getElementById('simProfissao').value || '';
+            const horas = parseFloat(document.getElementById('simHoras').value || 0) || 0;
+            const vHora = parseBRL(document.getElementById('simValorHora').value);
+            const m2 = parseFloat(document.getElementById('simM2').value || 0) || 0;
+            const vM2 = parseBRL(document.getElementById('simValorM2').value);
+            const pecas = parseBRL(document.getElementById('simValorPecas').value);
+            let total = 0, conta = '';
+            if(['Pedreiro','Pintor','Marceneiro','Jardineiro','Outro'].includes(prof) && m2 > 0){
+                total = m2 * vM2 + pecas;
+                conta = m2 + ' m² × ' + fmtBRL(vM2) + (pecas > 0 ? ' + peças/material ' + fmtBRL(pecas) : '') + ' = ' + fmtBRL(total);
+            } else if(horas > 0){
+                total = horas * vHora + pecas;
+                conta = horas + ' horas × ' + fmtBRL(vHora) + (pecas > 0 ? ' + peças ' + fmtBRL(pecas) : '') + ' = ' + fmtBRL(total);
+            } else {
+                total = pecas;
+                conta = pecas > 0 ? 'Só peças/material: ' + fmtBRL(pecas) : 'Preencha horas ou m² para calcular.';
+            }
+            document.getElementById('simResultado').textContent = fmtBRL(total);
+            document.getElementById('simConta').textContent = conta;
+            return total;
+        }
+        async function salvarSimulado(){
+            if(!currentUser){ alert('Entre com sua conta para salvar o simulado.'); return; }
+            const prof = document.getElementById('simProfissao').value || 'Outro';
+            const desc = (document.getElementById('simDescricao').value||'').trim();
+            if(!desc){ alert('Escreva o que vai fazer. Ex.: Trocar motor do carro.'); return; }
+            const total = calcularSimulado();
+            if(total <= 0){ alert('Coloque horas ou m² e valor para calcular. O resultado está R$ 0,00.'); return; }
+            const dados = {
+                user_id: currentUser.id,
+                profession: prof,
+                category: prof,
+                description: desc,
+                hours: parseFloat(document.getElementById('simHoras').value || 0) || 0,
+                value_per_hour: parseBRL(document.getElementById('simValorHora').value),
+                area_m2: parseFloat(document.getElementById('simM2').value || 0) || 0,
+                value_per_m2: parseBRL(document.getElementById('simValorM2').value),
+                parts_value: parseBRL(document.getElementById('simValorPecas').value),
+                total_value: total,
+                calc_text: document.getElementById('simConta').textContent || ''
+            };
+            const { error } = await _supabase.from('budget_simulations').insert([dados]);
+            if(error){ alert('Não foi possível salvar: ' + error.message + ' - rode o SQL da calculadora primeiro.'); return; }
+            alert('Simulado salvo! Agora na hora de criar orçamento pro cliente, é só tocar em Usar orçamento simulado.');
+            carregarSimulados(); carregarSimuladosParaUsar();
+        }
+        async function carregarSimulados(){
+            const box = document.getElementById('listaSimulados'); if(!box || !currentUser) return;
+            const { data, error } = await _supabase.from('budget_simulations').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(20);
+            if(error){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">Rode o SQL da calculadora primeiro.</p>'; return; }
+            const lista = data || [];
+            if(!lista.length){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">Nenhum simulado salvo ainda. Faça um cálculo acima e toque em Salvar simulado.</p>'; return; }
+            box.innerHTML = '<p class="font-bold text-xs">Seus simulados salvos:</p>' + lista.map(s => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"><div class="flex justify-between gap-2"><span class="font-bold text-sm">' + esc(s.profession || s.category || 'Simulado') + ' - ' + fmtBRL(s.total_value) + '</span><span class="text-slate-500">' + (s.created_at ? new Date(s.created_at).toLocaleDateString('pt-BR') : '') + '</span></div><p class="text-slate-700">' + esc(s.description||'') + '</p><p class="text-slate-600">' + esc(s.calc_text||'') + '</p><div class="flex gap-2"><button onclick="usarSimuladoSalvo(\'' + esc(s.id) + '\')" class="flex-1 bg-blue-600 text-white font-bold py-2 rounded-lg cursor-pointer">Usar no orçamento</button><button onclick="excluirSimulado(\'' + esc(s.id) + '\')" class="flex-1 bg-red-100 text-red-700 font-bold py-2 rounded-lg cursor-pointer">Excluir</button></div></div>').join('');
+        }
+        async function excluirSimulado(id){ if(!confirm('Excluir este simulado?')) return; await _supabase.from('budget_simulations').delete().eq('id', id); carregarSimulados(); carregarSimuladosParaUsar(); }
+        async function carregarSimuladosParaUsar(){
+            const sel = document.getElementById('selectSimuladoUsar'); if(!sel || !currentUser) return;
+            const { data } = await _supabase.from('budget_simulations').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(50);
+            const lista = data || [];
+            sel.innerHTML = '<option value="">Escolha um simulado salvo...</option>' + lista.map(s => '<option value="' + esc(s.id) + '">' + esc((s.profession||'') + ' - ' + (s.description||'').slice(0,40) + ' - ' + fmtBRL(s.total_value)) + '</option>').join('');
+            // Guarda lista para usar depois
+            window._simuladosLista = lista;
+        }
+        async function usarSimuladoNoOrcamento(){
+            const id = document.getElementById('selectSimuladoUsar').value; if(!id) return;
+            let s = (window._simuladosLista || []).find(x => String(x.id) === String(id));
+            if(!s){ const { data } = await _supabase.from('budget_simulations').select('*').eq('id', id).maybeSingle(); s = data; }
+            if(!s) return;
+            const descEl = document.getElementById('serviceDesc'); const valEl = document.getElementById('serviceValue');
+            if(descEl) descEl.value = (s.description || '') + '\n\n[Simulado: ' + (s.calc_text || '') + ' - Categoria: ' + (s.profession || s.category || '') + ']';
+            if(valEl) valEl.value = String(Number(s.total_value||0).toFixed(2)).replace('.', ',');
+            // Categoria: tenta selecionar a categoria igual no campo de categoria, se existir
+            const catEl = document.getElementById('matCategory');
+            if(catEl && s.category){ const opt = Array.from(catEl.options).find(o => o.text.toLowerCase().includes(String(s.category).toLowerCase()) || o.value === s.category); if(opt) catEl.value = opt.value; }
+            document.getElementById('simCategoriaAtual').textContent = s.profession || s.category || '';
+            alert('Simulado aplicado! Descrição e Valor Total preenchidos. Agora é só completar o nome do cliente e gerar.');
+        }
+        async function usarSimuladoSalvo(id){
+            // Leva para a tela de criar orçamento e aplica o simulado lá
+            await carregarSimuladosParaUsar();
+            document.getElementById('selectSimuladoUsar').value = id;
+            // Abre a tela de criar orçamento
+            if(typeof checkLimitAndOpenCreator === 'function') checkLimitAndOpenCreator();
+            else if(typeof goHome === 'function'){ /* fica no painel */ }
+            setTimeout(() => { usarSimuladoNoOrcamento(); document.getElementById('view-creator')?.scrollIntoView({ behavior: 'smooth' }); }, 400);
+        }
+
         window.onload = () => {
+            setTimeout(() => { if (typeof carregarSimulados === 'function' && currentUser) { carregarSimulados(); carregarSimuladosParaUsar(); trocarTipoCalculadora(); } }, 1500);
+
             setTimeout(() => { if (typeof carregarConfigLocalizacao === 'function') carregarConfigLocalizacao(); }, 1200);
 
             setTimeout(() => { if (typeof carregarPedidosOrcamento === 'function' && currentUser) carregarPedidosOrcamento(); }, 1500);
