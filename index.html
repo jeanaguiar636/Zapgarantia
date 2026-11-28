@@ -239,6 +239,25 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 </div>
             </div>
 
+            <!-- BANNER LOJAS PARCEIRAS - aparece só se admin ligou -->
+            <div id="bannerLojasParceiras" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="bg-orange-500 text-white px-4 py-2 flex justify-between items-center"><p class="font-bold text-xs">🏪 Lojas parceiras perto de você</p><span class="text-xs bg-white/20 px-2 py-0.5 rounded">Ofertas da sua região</span></div>
+                <div id="bannerLojasConteudo" class="p-4 space-y-2"></div>
+            </div>
+
+            <!-- PERTO DE VOCÊ - profissionais + lojas por localização -->
+            <div id="secaoPertoVoce" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                <div class="flex justify-between items-center"><h2 class="font-bold text-sm">📍 Perto de você</h2><span id="pertoStatus" class="text-xs text-slate-600"></span></div>
+                <p class="text-xs text-slate-600">Veja profissionais e lojas de material de construção mais perto da sua região.</p>
+                <div class="flex gap-2">
+                    <input id="minhaCidade" placeholder="Sua cidade / bairro: Ex.: São Paulo - SP" class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    <button onclick="usarMinhaLocalizacao()" class="shrink-0 bg-blue-600 text-white font-bold px-3 py-2.5 rounded-xl text-xs cursor-pointer">📍 Usar minha localização</button>
+                </div>
+                <button onclick="buscarPerto()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm cursor-pointer">Ver profissionais e lojas perto de mim</button>
+                <div id="listaPertoProfissionais" class="space-y-2"></div>
+                <div id="listaPertoLojas" class="space-y-2"></div>
+            </div>
+
             <!-- PEDIDOS DE ORÇAMENTO RECEBIDOS - vem do botão Pedir orçamento no perfil público -->
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
                 <div class="flex justify-between items-center">
@@ -455,6 +474,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <button id="tabAvaliacoes" onclick="adminTab('avaliacoes')" class="flex-1 py-2 rounded-lg cursor-pointer">Avaliações</button>
                     <button id="tabRecursos" onclick="adminTab('recursos')" class="flex-1 py-2 rounded-lg cursor-pointer">Recursos</button>
                     <button id="tabProfissoes" onclick="adminTab('profissoes')" class="flex-1 py-2 rounded-lg cursor-pointer">Profissões</button>
+                    <button id="tabLojas" onclick="adminTab('lojas')" class="flex-1 py-2 rounded-lg cursor-pointer">Lojas</button>
+                    <button id="tabLocalizacao" onclick="adminTab('localizacao')" class="flex-1 py-2 rounded-lg cursor-pointer">Localização</button>
                 </div>
 
                 <div id="adminPaneUsers" class="space-y-3">
@@ -483,6 +504,33 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <button onclick="adminAdicionarAvaliacao()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Adicionar avaliação - aumentar nota</button>
                     <p class="text-xs text-slate-600">Para diminuir a nota de um usuário, apague uma avaliação de 5 estrelas dele na lista abaixo. A média recalcula sozinha.</p>
                     <div id="admAvalLista" class="space-y-2"></div>
+                </div>
+                <div id="adminPaneLojas" class="hidden space-y-3">
+                    <p class="text-xs font-bold uppercase text-slate-700">Lojas parceiras - material de construção</p>
+                    <p class="text-xs text-slate-600">Cadastre a loja parceira. Ela aparece para o usuário na região dela, no banner e em Perto de você.</p>
+                    <div class="space-y-2">
+                        <input id="lojaNome" placeholder="Nome da loja: Ex.: Casa do Construtor" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <input id="lojaCidade" placeholder="Cidade / Região: Ex.: São Paulo - SP" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <input id="lojaEndereco" placeholder="Endereço / Bairro (opcional)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <input id="lojaWhats" placeholder="WhatsApp da loja (só números)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <input id="lojaBanner" placeholder="Texto do banner: Ex.: 10% OFF em tintas essa semana" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <input id="lojaBannerImg" placeholder="Link da imagem do banner (opcional)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <button onclick="adminAdicionarLoja()" class="w-full py-2.5 rounded-xl bg-purple-700 text-white font-bold text-sm cursor-pointer">Adicionar loja parceira</button>
+                    </div>
+                    <div id="adminListaLojas" class="space-y-2"></div>
+                </div>
+                <div id="adminPaneLocalizacao" class="hidden space-y-3">
+                    <p class="text-xs font-bold uppercase text-slate-700">Localização + Banner de lojas</p>
+                    <p class="text-xs text-slate-600">Aqui você liga e desliga. Se desligar, o usuário não vê mais aquela função.</p>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-2">
+                        <div><p class="font-bold text-sm">📍 Localização - Ver perto de mim</p><p class="text-xs text-slate-600">Mostra profissionais e lojas mais perto do usuário, por cidade / localização.</p></div>
+                        <button id="btnToggleLocalizacao" onclick="adminToggleLocalizacao()" class="shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer bg-slate-200">Carregando...</button>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-2">
+                        <div><p class="font-bold text-sm">🏪 Banner de lojas parceiras</p><p class="text-xs text-slate-600">Mostra o banner da loja da região do usuário, no topo e em Perto de você.</p></div>
+                        <button id="btnToggleBanner" onclick="adminToggleBanner()" class="shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer bg-slate-200">Carregando...</button>
+                    </div>
+                    <p class="text-xs text-slate-600">Dica: deixe Localização LIGADO e Banner LIGADO para o usuário ver tudo. Para esconder, toca no botão para virar DESLIGADO.</p>
                 </div>
                 <div id="adminPaneProfissoes" class="hidden space-y-3">
                     <p class="text-xs font-bold uppercase text-slate-700">Profissões - o que aparece no menu de 3 pontinhos</p>
@@ -2274,7 +2322,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         function adminTab(t) {
             const on = 'flex-1 py-2 rounded-lg cursor-pointer bg-purple-700 text-white', off = 'flex-1 py-2 rounded-lg cursor-pointer bg-slate-100 text-slate-800';
-            [['users', 'tabUsers', 'adminPaneUsers'], ['pay', 'tabPay', 'adminPanePay'], ['set', 'tabSet', 'adminPaneSettings'], ['cat', 'tabCat', 'adminPaneCatalog'], ['ref', 'tabRef', 'adminPaneRef'], ['marca', 'tabMarca', 'adminPaneMarca'], ['avaliacoes', 'tabAvaliacoes', 'adminPaneAvaliacoes'], ['recursos', 'tabRecursos', 'adminPaneRecursos'], ['profissoes', 'tabProfissoes', 'adminPaneProfissoes']].forEach(([k, b, p]) => {
+            [['users', 'tabUsers', 'adminPaneUsers'], ['pay', 'tabPay', 'adminPanePay'], ['set', 'tabSet', 'adminPaneSettings'], ['cat', 'tabCat', 'adminPaneCatalog'], ['ref', 'tabRef', 'adminPaneRef'], ['marca', 'tabMarca', 'adminPaneMarca'], ['avaliacoes', 'tabAvaliacoes', 'adminPaneAvaliacoes'], ['recursos', 'tabRecursos', 'adminPaneRecursos'], ['profissoes', 'tabProfissoes', 'adminPaneProfissoes'], ['lojas', 'tabLojas', 'adminPaneLojas'], ['localizacao', 'tabLocalizacao', 'adminPaneLocalizacao']].forEach(([k, b, p]) => {
                 const btn = document.getElementById(b); if(btn) btn.className = t === k ? on : off;
                 const pane = document.getElementById(p); if(pane) pane.classList.toggle('hidden', t !== k);
             });
@@ -2286,6 +2334,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             if (t === 'avaliacoes') adminCarregarAvaliacoes();
             if (t === 'recursos') adminCarregarRecursos();
             if (t === 'profissoes') adminCarregarProfissoes();
+            if (t === 'lojas') adminCarregarLojas();
+            if (t === 'localizacao') adminCarregarConfigLocalizacao();
         }
 
         async function loadAdmin() {
@@ -2833,7 +2883,99 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             carregarPedidosOrcamento();
         }
 
+
+        // ---------- LOCALIZAÇÃO + LOJAS PARCEIRAS ----------
+        let configLocal = { location_enabled: true, banner_enabled: true };
+        async function carregarConfigLocalizacao(){
+            try{
+                const { data } = await _supabase.from('admin_config').select('*');
+                (data||[]).forEach(r => { if(r.key === 'location_enabled') configLocal.location_enabled = r.value === 'true' || r.value === true; if(r.key === 'banner_enabled') configLocal.banner_enabled = r.value === 'true' || r.value === true; });
+            }catch(e){}
+            // Aplica na tela do usuário
+            const sec = document.getElementById('secaoPertoVoce'); if(sec) sec.style.display = configLocal.location_enabled ? '' : 'none';
+            const ban = document.getElementById('bannerLojasParceiras'); if(ban && !configLocal.banner_enabled) ban.classList.add('hidden');
+            // Botões do admin
+            const b1 = document.getElementById('btnToggleLocalizacao'); if(b1){ b1.textContent = configLocal.location_enabled ? 'LIGADO ✅' : 'DESLIGADO ⛔'; b1.className = 'shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer ' + (configLocal.location_enabled ? 'bg-emerald-600 text-white' : 'bg-red-100 text-red-700'); }
+            const b2 = document.getElementById('btnToggleBanner'); if(b2){ b2.textContent = configLocal.banner_enabled ? 'LIGADO ✅' : 'DESLIGADO ⛔'; b2.className = 'shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer ' + (configLocal.banner_enabled ? 'bg-emerald-600 text-white' : 'bg-red-100 text-red-700'); }
+            if(configLocal.banner_enabled) carregarBannerLojas();
+        }
+        async function adminToggleLocalizacao(){
+            configLocal.location_enabled = !configLocal.location_enabled;
+            await _supabase.from('admin_config').upsert([{ key: 'location_enabled', value: String(configLocal.location_enabled) }], { onConflict: 'key' });
+            carregarConfigLocalizacao();
+        }
+        async function adminToggleBanner(){
+            configLocal.banner_enabled = !configLocal.banner_enabled;
+            await _supabase.from('admin_config').upsert([{ key: 'banner_enabled', value: String(configLocal.banner_enabled) }], { onConflict: 'key' });
+            carregarConfigLocalizacao();
+        }
+        async function adminCarregarLojas(){
+            const { data } = await _supabase.from('partner_stores').select('*').order('created_at', { ascending: false });
+            const lista = data || [];
+            document.getElementById('adminListaLojas').innerHTML = lista.length ? lista.map(l => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"><div class="flex justify-between gap-2"><span class="font-bold text-sm">' + esc(l.name) + '</span><span class="font-bold ' + (l.active !== false ? 'text-emerald-700' : 'text-red-700') + '">' + (l.active !== false ? 'Ativa' : 'Desativada') + '</span></div><p class="text-slate-600">' + esc(l.city||'') + ' • ' + esc(l.address||'') + '</p><p class="text-slate-700">' + esc(l.banner_text||'') + '</p><div class="flex gap-1"><button onclick="adminToggleLoja(\'' + esc(l.id) + '\',' + (l.active !== false) + ')" class="flex-1 bg-amber-100 text-amber-900 font-bold py-1.5 rounded-lg cursor-pointer">' + (l.active !== false ? 'Desativar' : 'Ativar') + '</button><button onclick="adminExcluirLoja(\'' + esc(l.id) + '\')" class="flex-1 bg-red-100 text-red-700 font-bold py-1.5 rounded-lg cursor-pointer">Excluir</button></div></div>').join('') : '<p class="text-xs text-slate-600 text-center py-3">Nenhuma loja ainda. Adicione a primeira acima.</p>';
+        }
+        async function adminAdicionarLoja(){
+            const nome = (document.getElementById('lojaNome').value||'').trim();
+            const cidade = (document.getElementById('lojaCidade').value||'').trim();
+            const endereco = (document.getElementById('lojaEndereco').value||'').trim();
+            const whats = (document.getElementById('lojaWhats').value||'').trim();
+            const banner = (document.getElementById('lojaBanner').value||'').trim();
+            const bannerImg = (document.getElementById('lojaBannerImg').value||'').trim();
+            if(!nome){ alert('Digite o nome da loja.'); return; }
+            if(!cidade){ alert('Digite a cidade / região da loja. Ex.: São Paulo - SP'); return; }
+            const { error } = await _supabase.from('partner_stores').insert([{ name: nome, city: cidade, address: endereco, whatsapp: whats, banner_text: banner, banner_image: bannerImg, active: true }]);
+            if(error){ alert('Não foi possível adicionar: ' + error.message + ' - rode o SQL das lojas primeiro.'); return; }
+            ['lojaNome','lojaCidade','lojaEndereco','lojaWhats','lojaBanner','lojaBannerImg'].forEach(id => document.getElementById(id).value = '');
+            alert('Loja ' + nome + ' adicionada! Já aparece para quem está na região dela.');
+            adminCarregarLojas(); carregarBannerLojas();
+        }
+        async function adminToggleLoja(id, atual){ await _supabase.from('partner_stores').update({ active: !atual }).eq('id', id); adminCarregarLojas(); carregarBannerLojas(); }
+        async function adminExcluirLoja(id){ if(!confirm('Excluir esta loja?')) return; await _supabase.from('partner_stores').delete().eq('id', id); adminCarregarLojas(); carregarBannerLojas(); }
+        function usarMinhaLocalizacao(){
+            if(!navigator.geolocation){ alert('Seu celular não permite pegar localização. Digite sua cidade no campo.'); return; }
+            document.getElementById('pertoStatus').textContent = 'Pegando sua localização...';
+            navigator.geolocation.getCurrentPosition((pos) => {
+                localStorage.setItem('zg_lat', pos.coords.latitude); localStorage.setItem('zg_lng', pos.coords.longitude);
+                document.getElementById('pertoStatus').textContent = '📍 Localização pegada!';
+                alert('Localização pegada! Agora toca em Ver profissionais e lojas perto de mim.');
+                buscarPerto();
+            }, () => { alert('Não consegui pegar sua localização. Digite sua cidade no campo e toca em Ver perto de mim.'); }, { timeout: 8000 });
+        }
+        async function carregarBannerLojas(){
+            if(!configLocal.banner_enabled) return;
+            const cidadeUsuario = (document.getElementById('minhaCidade')?.value || localStorage.getItem('zg_cidade') || '').toLowerCase();
+            const { data } = await _supabase.from('partner_stores').select('*').eq('active', true).order('created_at', { ascending: false }).limit(5);
+            let lista = data || [];
+            // Filtra por região: se o usuário digitou cidade, mostra só da cidade dele. Se não digitou, mostra todas.
+            if(cidadeUsuario){ const filtrada = lista.filter(l => (l.city||'').toLowerCase().includes(cidadeUsuario.split('-')[0].trim()) || cidadeUsuario.includes((l.city||'').toLowerCase().split('-')[0].trim())); if(filtrada.length) lista = filtrada; }
+            const box = document.getElementById('bannerLojasParceiras'); const cont = document.getElementById('bannerLojasConteudo');
+            if(!lista.length || !box || !cont) return;
+            box.classList.remove('hidden');
+            cont.innerHTML = lista.map(l => '<div class="border border-orange-200 bg-orange-50 rounded-xl p-3 flex gap-3 items-center">' + (l.banner_image ? '<img src="' + esc(l.banner_image) + '" class="w-16 h-16 object-cover rounded-lg bg-white">' : '<span class="text-3xl">🏪</span>') + '<div class="flex-1 min-w-0"><p class="font-bold text-sm">' + esc(l.name) + '</p><p class="text-xs text-slate-700">' + esc(l.banner_text || 'Material de construção perto de você') + '</p><p class="text-xs text-slate-600">' + esc(l.city||'') + ' • ' + esc(l.address||'') + '</p></div>' + (l.whatsapp ? '<a href="https://wa.me/55' + esc(String(l.whatsapp).replace(/\D/g,'')) + '" target="_blank" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">WhatsApp</a>' : '') + '</div>').join('');
+        }
+        async function buscarPerto(){
+            if(!configLocal.location_enabled){ alert('Localização está desligada pelo admin.'); return; }
+            const cidade = (document.getElementById('minhaCidade').value||'').trim();
+            if(cidade) localStorage.setItem('zg_cidade', cidade);
+            document.getElementById('pertoStatus').textContent = 'Buscando perto de você...';
+            // Profissionais da mesma cidade / região
+            let q = _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profile_public', true).order('full_name').limit(50);
+            const { data } = await q;
+            let profs = (data||[]).filter(u => !u.profile_hidden);
+            if(cidade){ const c = cidade.toLowerCase(); const filtrados = profs.filter(u => (u.city||'').toLowerCase().includes(c.split('-')[0].trim()) || c.includes((u.city||'').toLowerCase().split('-')[0].trim())); if(filtrados.length) profs = filtrados; }
+            document.getElementById('listaPertoProfissionais').innerHTML = profs.length ? '<p class="font-bold text-xs mt-2">👷 Profissionais perto de você (' + profs.length + ')</p>' + profs.slice(0,10).map(u => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png') + '" class="w-12 h-12 rounded-full object-cover bg-white"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name||'Profissional') + '</p><p class="text-xs text-slate-600">' + esc(u.profession||'') + ' • ' + esc(u.city||'') + '</p></div><a href="/perfil.html?u=' + encodeURIComponent(u.id) + '" target="_blank" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a></div>').join('') : '<p class="text-xs text-slate-600 text-center py-2">Nenhum profissional encontrado para essa região. Tente só a cidade, ex.: São Paulo.</p>';
+            // Lojas da mesma cidade / região
+            const { data: lojas } = await _supabase.from('partner_stores').select('*').eq('active', true).order('created_at', { ascending: false });
+            let listaLojas = lojas || [];
+            if(cidade){ const c = cidade.toLowerCase(); const fl = listaLojas.filter(l => (l.city||'').toLowerCase().includes(c.split('-')[0].trim()) || c.includes((l.city||'').toLowerCase().split('-')[0].trim())); if(fl.length) listaLojas = fl; }
+            document.getElementById('listaPertoLojas').innerHTML = listaLojas.length ? '<p class="font-bold text-xs mt-2">🏪 Lojas de material perto de você (' + listaLojas.length + ')</p>' + listaLojas.map(l => '<div class="bg-orange-50 border border-orange-200 rounded-xl p-3 flex gap-3 items-center"><span class="text-2xl">🏪</span><div class="flex-1 min-w-0"><p class="font-bold text-sm">' + esc(l.name) + '</p><p class="text-xs text-slate-700">' + esc(l.banner_text||'') + '</p><p class="text-xs text-slate-600">' + esc(l.city||'') + ' • ' + esc(l.address||'') + '</p></div>' + (l.whatsapp ? '<a href="https://wa.me/55' + esc(String(l.whatsapp).replace(/\D/g,'')) + '" target="_blank" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">WhatsApp</a>' : '') + '</div>').join('') : '<p class="text-xs text-slate-600 text-center py-2">Nenhuma loja parceira nessa região ainda.</p>';
+            if(cidade) carregarBannerLojas();
+            document.getElementById('pertoStatus').textContent = '✅ Pronto!';
+        }
+
         window.onload = () => {
+            setTimeout(() => { if (typeof carregarConfigLocalizacao === 'function') carregarConfigLocalizacao(); }, 1200);
+
             setTimeout(() => { if (typeof carregarPedidosOrcamento === 'function' && currentUser) carregarPedidosOrcamento(); }, 1500);
 
             captureRef(); showRefBanner();
