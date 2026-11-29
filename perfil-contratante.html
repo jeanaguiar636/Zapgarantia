@@ -526,8 +526,8 @@ function fecharBannerLojaFlutuante(){ document.getElementById('bannerLojasPerfil
 async function carregarBannerLojasPerfil(){
   try{
     const { data: cfg } = await _supabase.from('admin_config').select('*');
-    let bannerOn = true, locOn = true;
-    (cfg||[]).forEach(r => { if(r.key === 'banner_enabled') bannerOn = r.value === 'true' || r.value === true; if(r.key === 'location_enabled') locOn = r.value === 'true' || r.value === true; });
+    let bannerOn = true, locOn = true, finoOn = true, flutuanteOn = true;
+    (cfg||[]).forEach(r => { if(r.key === 'banner_enabled') bannerOn = r.value === 'true' || r.value === true; if(r.key === 'location_enabled') locOn = r.value === 'true' || r.value === true; if(r.key === 'banner_fino_enabled') finoOn = r.value === 'true' || r.value === true; if(r.key === 'banner_flutuante_enabled') flutuanteOn = r.value === 'true' || r.value === true; });
     if(!bannerOn && !locOn) return;
     const cidadePerfil = (perfilAtual && perfilAtual.city) ? perfilAtual.city.toLowerCase() : '';
     if(bannerOn){
@@ -535,14 +535,18 @@ async function carregarBannerLojasPerfil(){
       let lista = data || [];
       if(cidadePerfil){ const fl = lista.filter(l => (l.city||'').toLowerCase().includes(cidadePerfil.split('-')[0].trim()) || cidadePerfil.includes((l.city||'').toLowerCase().split('-')[0].trim())); if(fl.length) lista = fl; }
       if(lista.length){
-        const box = document.getElementById('bannerLojasPerfil'); box.classList.remove('hidden');
         const lojaPerto = lista[0];
+        if(flutuanteOn){
+        const box = document.getElementById('bannerLojasPerfil'); box.classList.remove('hidden');
         document.getElementById('bannerLojasPerfilConteudo').innerHTML = (lojaPerto.banner_image ? '<img src="' + esc(lojaPerto.banner_image) + '">' : '<span style="font-size:32px;">🏪</span>') + '<p class="nome-loja">' + esc(lojaPerto.name) + '</p><p class="cidade-loja">' + esc(lojaPerto.city||'') + '</p><p style="font-size:11px;color:#475569;margin-top:4px;">' + esc(lojaPerto.banner_text || 'Material perto de você') + '</p>' + (lojaPerto.whatsapp ? '<a href="https://wa.me/55' + esc(String(lojaPerto.whatsapp).replace(/\D/g,'')) + '" target="_blank" style="display:block;margin-top:8px;background:#059669;color:#fff;font-size:11px;font-weight:800;padding:7px 0;border-radius:10px;">WhatsApp</a>' : '');
+        }
         // SÓ ACRESCENTADO: outro espaço pra banner fino em cima - mesma loja mais próxima, imagem à esquerda, nome no meio
+        if(finoOn){
         const finoTopo = document.getElementById('bannerFinoTopoPerfil');
         if (finoTopo) {
           finoTopo.classList.remove('hidden');
           document.getElementById('bannerFinoTopoPerfilConteudo').innerHTML = (lojaPerto.banner_image ? '<img src="' + esc(lojaPerto.banner_image) + '">' : '<span style="font-size:24px;flex-shrink:0;">🏪</span>') + '<div class="min-w-0 flex-1"><p class="nome-fino">' + esc(lojaPerto.name) + '</p><p class="cidade-fino">' + esc(lojaPerto.city||'') + (lojaPerto.banner_text ? ' • ' + esc(lojaPerto.banner_text) : '') + '</p></div>' + (lojaPerto.whatsapp ? '<a href="https://wa.me/55' + esc(String(lojaPerto.whatsapp).replace(/\D/g,'')) + '" target="_blank" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">WhatsApp</a>' : '');
+        }
         }
       }
     }
