@@ -72,6 +72,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        html, body { max-width: 100%; overflow-x: hidden; }
         .hidden { display: none !important; }
         html { font-size: 17px; }
         body { color: #0f172a; }
@@ -118,7 +119,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col justify-between">
 
     <header class="bg-blue-600 text-white shadow-md sticky top-0 z-40 no-print">
-        <div class="max-w-xl mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="max-w-xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
             <div class="flex items-center gap-2">
                 <button onclick="toggleMenuProfissoes(event)" class="w-9 h-9 rounded-full bg-blue-700 text-white font-black text-lg leading-none cursor-pointer" aria-label="Abrir menu">⋮</button>
                 <div class="flex items-center space-x-2 cursor-pointer" onclick="goHome()">
@@ -133,11 +134,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <input id="buscaProfissao" oninput="filtrarProfissoesMenu()" placeholder="Buscar profissão: eletricista, encanador..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
                 <div id="listaProfissoesMenu" class="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto"></div>
                 <button onclick="verTodosProfissionais()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Ver todos os profissionais</button>
-            </div> <div id="headerUserArea" class="flex items-center gap-2">
+            </div> <div id="headerUserArea" class="flex flex-wrap items-center gap-2 justify-end">
          <button onclick="voltarInicio()" class="bg-white text-blue-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap cursor-pointer">🏠 Início</button>
          <a href="/resolve/" class="bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap">Resolva</a>
-                <span id="headerPlanBadge" class="text-xs bg-blue-700 px-2.5 py-1 rounded-full font-medium">Plano Gratuito</span>
-                <button onclick="logout()" class="text-xs bg-red-600 px-3 py-1.5 rounded-full font-medium hover:bg-red-700 transition cursor-pointer">
+                <span id="headerPlanBadge" style="display:none" class="text-xs bg-blue-700 px-2.5 py-1 rounded-full font-medium">Plano Gratuito</span>
+                <button id="btnSairHeader" style="display:none" onclick="logout()" class="text-xs bg-red-600 px-3 py-1.5 rounded-full font-medium hover:bg-red-700 transition cursor-pointer">
                     <i class="fa-solid fa-right-from-bracket"></i> Sair
                 </button>
             </div>
@@ -230,7 +231,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
                 <div class="flex justify-between items-center">
                     <div><h1 class="text-lg font-bold text-slate-900" id="welcomeCliente">Olá, Cliente</h1><p class="text-xs text-slate-700">Painel do Cliente - peça orçamentos, acompanhe e avalie.</p></div>
-                    <button onclick="logout()" class="text-xs bg-slate-100 px-3 py-2 rounded-lg font-semibold cursor-pointer">Sair</button>
+                    <button id="btnSairCliente" style="display:none" onclick="logout()" class="text-xs bg-slate-100 px-3 py-2 rounded-lg font-semibold cursor-pointer">Sair</button>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <button onclick="document.getElementById('clienteBusca').focus(); document.getElementById('clienteBusca').scrollIntoView({behavior:'smooth'})" class="bg-blue-600 text-white font-bold py-3 rounded-xl text-xs cursor-pointer">🔍 Buscar profissional</button>
@@ -1112,6 +1113,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 const _perfil = _perfilTmp.data;
                 if (_perfil && ehCliente(_perfil, _sess ? _sess.user : null)) {
                     userProfile = _perfil;
+                    atualizarBotaoSair();
                     document.getElementById('view-auth').classList.add('hidden');
                     document.getElementById('view-cliente').classList.remove('hidden');
                     document.getElementById('view-dashboard').classList.add('hidden');
@@ -1125,6 +1127,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     document.getElementById('view-auth').classList.add('hidden');
                     document.getElementById('view-cliente').classList.remove('hidden');
                     document.getElementById('view-dashboard').classList.add('hidden');
+                    atualizarBotaoSair();
                     const wc2 = document.getElementById('welcomeCliente'); if (wc2) wc2.textContent = 'Olá, ' + (_perfil.full_name || 'Cliente');
                     carregarMeusPedidosCliente();
                     return;
@@ -1135,6 +1138,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const { data: profile } = await _supabase.from('profiles').select('*').eq('id', currentUser.id).single();
             if (profile) {
                 userProfile = profile;
+                atualizarBotaoSair();
                 await loadLimits();
                 if (profile.blocked) { alert('Sua conta está bloqueada. Fale com o suporte.'); await _supabase.auth.signOut(); location.reload(); return; }
                 if (profile.is_admin) document.getElementById('adminButtonWrapper').classList.remove('hidden');
@@ -2755,6 +2759,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             } catch(e){}
             goHome();
             window.scrollTo({ top: 0 });
+        }
+
+        function atualizarBotaoSair(){
+            // Só o admin vê o botão Sair. Para todo mundo o botão fica escondido.
+            const mostrar = !!(typeof userProfile !== 'undefined' && userProfile && userProfile.is_admin);
+            ['btnSairHeader','btnSairCliente'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = mostrar ? '' : 'none'; });
         }
 
         function goHome() {
