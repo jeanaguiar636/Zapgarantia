@@ -822,6 +822,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <button id="btnBackHome" onclick="goHome()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2.5 rounded-xl text-xs transition cursor-pointer">
                     Voltar ao Início
                 </button>
+                <button id="btnExcluirOrcamento" onclick="excluirOrcamentoAtual()" class="w-full bg-red-100 hover:bg-red-200 text-red-700 font-bold py-3 rounded-xl text-sm transition cursor-pointer">
+                    🗑️ Excluir este orçamento
+                </button>
+                <p class="text-xs text-slate-500 text-center">Apaga só este orçamento: antigo, de teste ou errado. Não dá para desfazer.</p>
             </div>
 
             <div id="matSuggest" class="hidden no-print bg-white border border-blue-100 rounded-2xl shadow-sm p-3 space-y-2">
@@ -1149,7 +1153,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                             <span class="font-bold text-sm">${esc(item.client_name)}</span>
                             <p class="text-xs text-slate-700">R$ ${esc(item.service_value)} - ${esc(item.warranty_period)}</p>
                         </div>
-                        <span class="text-xs bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full font-bold">${esc(item.status)}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-xs bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full font-bold">${esc(item.status)}</span>
+                            <button onclick="excluirOrcamento('${esc(item.id)}', event)" class="text-xs bg-red-100 text-red-700 px-2.5 py-1.5 rounded-lg font-bold cursor-pointer" title="Excluir este orçamento">🗑️ Excluir</button>
+                        </div>
                     </div>`;
             });
         }
@@ -1315,6 +1322,31 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         function shareUrl(item) { return `${location.origin}${location.pathname}?c=${item.public_token}`; }
 
+        // ---------- EXCLUIR ORÇAMENTO - só o dono exclui o seu ----------
+        async function excluirOrcamento(id, ev) {
+            if (ev) ev.stopPropagation();
+            if (!id) return;
+            if (!confirm('Excluir este orçamento?\n\nApaga o orçamento antigo, de teste ou errado. Não dá para desfazer.\n\nTem certeza?')) return;
+            if (!confirm('Confirmar de novo? Clique em OK para excluir para sempre.')) return;
+            try {
+                const { error } = await _supabase.from('contracts').delete().eq('id', id).eq('professional_id', currentUser.id);
+                if (error) throw error;
+                if (window.contractsCache) delete window.contractsCache[id];
+                // Se estava aberto, volta para o início
+                try { if (currentContract && currentContract.id === id) currentContract = null; } catch(e){}
+                alert('Orçamento excluído!');
+                // Recarrega a lista sem mexer em nada
+                try { await loadDashboard(); } catch(e){}
+                goHome();
+            } catch (err) {
+                alert('Não foi possível excluir: ' + (err.message || err) + ' - rode o SQL de excluir orçamento primeiro.');
+            }
+        }
+        function excluirOrcamentoAtual() {
+            if (!currentContract || !currentContract.id) { alert('Abra um orçamento para excluir.'); return; }
+            excluirOrcamento(currentContract.id);
+        }
+
         function viewContract(item) {
             document.getElementById('view-dashboard').classList.add('hidden');
             document.getElementById('view-creator').classList.add('hidden');
@@ -1324,6 +1356,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         function renderDoc(item, profName, profWhats) {
             currentContract = item;
+            // Excluir só aparece para o profissional dono. Cliente que abre o link não vê o botão.
+            try { const _btnExc = document.getElementById('btnExcluirOrcamento'); if (_btnExc) { const _ehDono = currentUser && item && item.professional_id === currentUser.id; const _ehClienteLink = (typeof clientMode !== 'undefined' && clientMode); _btnExc.style.display = (_ehDono && !_ehClienteLink) ? '' : 'none'; const _txt = _btnExc.nextElementSibling; if (_txt) _txt.style.display = (_ehDono && !_ehClienteLink) ? '' : 'none'; } } catch(e){}
             const signed = !!item.signed_at;
             document.getElementById('docIdCode').textContent = `Código: #${String(item.id).toUpperCase()}`;
             document.getElementById('docClientName').textContent = item.client_name;
