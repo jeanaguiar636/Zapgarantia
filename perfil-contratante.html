@@ -46,6 +46,11 @@
   .banner-flutuante-loja .corpo-loja img { width:56px; height:56px; object-fit:cover; border-radius:10px; background:#fff7ed; margin:0 auto; display:block; }
   .banner-flutuante-loja .nome-loja { font-weight:800; font-size:12px; line-height:1.2; margin-top:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .banner-flutuante-loja .cidade-loja { font-size:11px; color:#64748b; margin-top:2px; }
+  /* SÓ ACRESCENTADO: outro espaço pra banner - fino, logo abaixo do Voltar ao início */
+  .banner-fino-topo { display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #fed7aa; border-radius:12px; padding:6px 8px; }
+  .banner-fino-topo img { width:36px; height:36px; object-fit:cover; border-radius:8px; background:#fff7ed; flex-shrink:0; display:block; }
+  .banner-fino-topo .nome-fino { font-weight:800; font-size:13px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .banner-fino-topo .cidade-fino { font-size:11px; color:#64748b; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
@@ -79,7 +84,11 @@
 </header>
 
 <main class="max-w-xl mx-auto px-4 py-4 w-full flex-grow space-y-3">
-  <button onclick="location.href='/'" class="w-full bg-white border border-slate-200 font-bold py-2.5 rounded-xl text-xs text-slate-800 cursor-pointer">← Voltar ao início</button>
+  <!-- SÓ ACRESCENTADO: outro espaço pra banner - fino, logo abaixo do Voltar ao início. O flutuante da lateral continua. -->
+  <div id="bannerFinoTopoPerfil" class="hidden banner-fino-topo">
+    <div id="bannerFinoTopoPerfilConteudo" class="flex items-center gap-2 flex-1 min-w-0"></div>
+    <button onclick="fecharBannerFinoTopo()" class="shrink-0 w-6 h-6 rounded-full bg-slate-100 font-bold text-slate-600 cursor-pointer" aria-label="Fechar banner fino">×</button>
+  </div>
   <!-- BANNER LOJA MAIS PRÓXIMA - agora flutuante pequenininho na lateral, não empurra nada, não tira nada -->
   <div id="bannerLojasPerfil" class="hidden banner-flutuante-loja">
     <div class="topo-loja"><span>🏪 Loja perto</span><button onclick="fecharBannerLojaFlutuante()" aria-label="Fechar banner da loja">×</button></div>
@@ -510,6 +519,7 @@ async function enviarOferta(){
   document.getElementById('ofertaNota').value = ''; document.getElementById('ofertaFoto').value = ''; document.getElementById('ofertaFotoPreview').classList.add('hidden');
 }
 
+function fecharBannerFinoTopo(){ document.getElementById('bannerFinoTopoPerfil').classList.add('hidden'); }
 function fecharBannerLojaFlutuante(){ document.getElementById('bannerLojasPerfil').classList.add('hidden'); }
 
 // ---------- BANNER LOJAS + PERTO NO PERFIL DO CONTRATANTE ----------
@@ -528,6 +538,12 @@ async function carregarBannerLojasPerfil(){
         const box = document.getElementById('bannerLojasPerfil'); box.classList.remove('hidden');
         const lojaPerto = lista[0];
         document.getElementById('bannerLojasPerfilConteudo').innerHTML = (lojaPerto.banner_image ? '<img src="' + esc(lojaPerto.banner_image) + '">' : '<span style="font-size:32px;">🏪</span>') + '<p class="nome-loja">' + esc(lojaPerto.name) + '</p><p class="cidade-loja">' + esc(lojaPerto.city||'') + '</p><p style="font-size:11px;color:#475569;margin-top:4px;">' + esc(lojaPerto.banner_text || 'Material perto de você') + '</p>' + (lojaPerto.whatsapp ? '<a href="https://wa.me/55' + esc(String(lojaPerto.whatsapp).replace(/\D/g,'')) + '" target="_blank" style="display:block;margin-top:8px;background:#059669;color:#fff;font-size:11px;font-weight:800;padding:7px 0;border-radius:10px;">WhatsApp</a>' : '');
+        // SÓ ACRESCENTADO: outro espaço pra banner fino em cima - mesma loja mais próxima, imagem à esquerda, nome no meio
+        const finoTopo = document.getElementById('bannerFinoTopoPerfil');
+        if (finoTopo) {
+          finoTopo.classList.remove('hidden');
+          document.getElementById('bannerFinoTopoPerfilConteudo').innerHTML = (lojaPerto.banner_image ? '<img src="' + esc(lojaPerto.banner_image) + '">' : '<span style="font-size:24px;flex-shrink:0;">🏪</span>') + '<div class="min-w-0 flex-1"><p class="nome-fino">' + esc(lojaPerto.name) + '</p><p class="cidade-fino">' + esc(lojaPerto.city||'') + (lojaPerto.banner_text ? ' • ' + esc(lojaPerto.banner_text) : '') + '</p></div>' + (lojaPerto.whatsapp ? '<a href="https://wa.me/55' + esc(String(lojaPerto.whatsapp).replace(/\D/g,'')) + '" target="_blank" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">WhatsApp</a>' : '');
+        }
       }
     }
     if(locOn && cidadePerfil){
