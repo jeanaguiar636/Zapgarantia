@@ -237,10 +237,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <div>
                     <label class="block text-xs font-semibold uppercase mb-1">Buscar profissional por nome ou profissão</label>
                     <div class="flex gap-2">
-                        <input id="clienteBusca" placeholder="Ex.: Eletricista, Pintor, Jardineiro..." class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <input id="clienteBusca" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarProfissionalCliente();}" placeholder="Ex.: Eletricista, Pintor, Jardineiro..." class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
                         <button onclick="buscarProfissionalCliente()" class="bg-blue-600 text-white font-bold px-4 rounded-xl text-xs cursor-pointer">Buscar</button>
                     </div>
                     <p class="text-xs text-slate-600 mt-1">Dica: toque em <b>Ver perfil público</b> para ver avaliações e pedir orçamento.</p>
+                    <div id="resultadoBuscaCliente" class="hidden space-y-2 pt-1">
+                        <div class="flex justify-between items-center"><p class="font-bold text-sm">🔍 Resultado da busca</p><button onclick="document.getElementById('resultadoBuscaCliente').classList.add('hidden')" class="text-xs bg-slate-100 px-2 py-1 rounded-lg font-semibold cursor-pointer">Fechar</button></div>
+                        <div id="listaBuscaCliente" class="space-y-2"></div>
+                    </div>
                 </div>
             </div>
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
@@ -1030,11 +1034,21 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             if(!lista.length){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">Nenhum pedido ainda. Busque um profissional acima e toque em Pedir orçamento.</p>'; return; }
             box.innerHTML = lista.map(p => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"><div class="flex justify-between gap-2"><span class="font-bold text-sm">' + esc(p.professional_name || p.professional_id || 'Profissional') + '</span><span class="text-slate-500">' + (p.created_at ? new Date(p.created_at).toLocaleDateString('pt-BR') : '') + '</span></div><p class="text-slate-700">' + esc(p.note || p.message || p.description || '') + '</p><p class="text-slate-600">Status: <b>' + esc(p.status || 'Pendente') + '</b></p></div>').join('');
         }
-        function buscarProfissionalCliente(){
+        async function buscarProfissionalCliente(){
             const q = (document.getElementById('clienteBusca').value || '').trim();
-            if(!q){ alert('Digite o que você procura. Ex.: Eletricista'); return; }
-            // Abre a busca pública - não tira nada, só leva para onde já tem profissionais
-            window.open('perfil.html?busca=' + encodeURIComponent(q), '_blank');
+            const box = document.getElementById('resultadoBuscaCliente');
+            const listaEl = document.getElementById('listaBuscaCliente');
+            if(!box || !listaEl) return;
+            box.classList.remove('hidden');
+            if(q.length < 2){ listaEl.innerHTML = '<p class="text-xs text-slate-600">Digite pelo menos 2 letras. Ex.: Pintor</p>'; return; }
+            listaEl.innerHTML = '<p class="text-xs text-slate-600">Buscando...</p>';
+            const { data } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profile_public', true).order('full_name').limit(50);
+            const lista = (data || []).filter(u => !u.profile_hidden).filter(u => {
+                const hay = ((u.full_name || '') + ' ' + (u.profession || '') + ' ' + (u.city || '') + ' ' + (u.bio || '')).toLowerCase();
+                return q.toLowerCase().split(' ').every(w => hay.includes(w));
+            });
+            listaEl.innerHTML = lista.length ? lista.map(u => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url || '') ? u.avatar_url : 'icon-192.png') + '" class="w-12 h-12 rounded-full object-cover bg-white"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name || 'Profissional') + '</p><p class="text-xs text-slate-600">' + esc(u.profession || '') + ' \u2022 ' + esc(u.city || '') + '</p><p class="text-xs text-slate-700 line-clamp-2">' + esc(u.bio || '') + '</p></div><button onclick="window.open(\'perfil.html?u=\' + encodeURIComponent(\'' + esc(u.id) + '\'), \'_blank\')" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Ver perfil</button></div>').join('') : '<p class="text-xs text-slate-600">Nenhum profissional encontrado para \"' + esc(q) + '\". Tente só a profissão, ex.: pintor, ou só a cidade.</p>';
+            // Sem window.open e sem scroll - o resultado aparece aqui mesmo, embaixo do campo, e o campo continua visível
         }
 
         async function handleRegister(e) {
