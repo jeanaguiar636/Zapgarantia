@@ -231,6 +231,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <div><h1 class="text-lg font-bold text-slate-900" id="welcomeCliente">Olá, Cliente</h1><p class="text-xs text-slate-700">Painel do Cliente - peça orçamentos, acompanhe e avalie.</p></div>
                     <button id="btnSairCliente" style="display:none" onclick="logout()" class="text-xs bg-slate-100 px-3 py-2 rounded-lg font-semibold cursor-pointer">Sair</button>
                 </div>
+                <!-- SÓ ACRESCENTADO: Meu perfil do Contratante - foto + capa -->
+                <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl p-2">
+                    <img id="clienteAvatarMini" src="icon-192.png" class="w-12 h-12 rounded-full object-cover bg-white border border-slate-200 shrink-0">
+                    <div class="flex-1 min-w-0"><p class="text-xs text-slate-600">Seu perfil de contratante</p><p id="clientePerfilNome" class="font-bold text-sm truncate">Editar foto, capa e dados</p></div>
+                    <button onclick="openMyProfileCliente()" class="shrink-0 bg-blue-600 text-white font-bold px-3 py-2.5 rounded-xl text-xs cursor-pointer">✏️ Editar meu perfil</button>
+                </div>
                 <div class="grid grid-cols-2 gap-2">
                     <button onclick="document.getElementById('clienteBusca').focus(); document.getElementById('clienteBusca').scrollIntoView({behavior:'smooth'})" class="bg-blue-600 text-white font-bold py-3 rounded-xl text-xs cursor-pointer">🔍 Buscar profissional</button>
                     <button onclick="carregarMeusPedidosCliente()" class="bg-emerald-600 text-white font-bold py-3 rounded-xl text-xs cursor-pointer">📋 Meus pedidos</button>
@@ -270,6 +276,68 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
                 <h2 class="font-bold text-sm mb-1">Você é Cliente, não Profissional</h2>
                 <p class="text-xs text-slate-600">Conta de Cliente não cria orçamentos nem aparece como profissional para outros. Se você também é profissional e quer oferecer serviços, crie outra conta com outro e-mail escolhendo <b>Sou Profissional</b>.</p>
+            </div>
+        </div>
+
+        <!-- SÓ ACRESCENTADO: MEU PERFIL DO CONTRATANTE - foto, capa, nome, cidade, sobre você -->
+        <div id="view-myprofile-cliente" class="hidden space-y-3">
+            <div class="flex justify-between items-center">
+                <h1 class="text-lg font-bold text-slate-900">📷 Meu perfil de Contratante</h1>
+                <button onclick="voltarPainelCliente()" class="text-xs bg-slate-100 px-3 py-1.5 rounded-lg font-semibold text-slate-800 cursor-pointer">Voltar</button>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <div class="relative h-32 bg-gradient-to-r from-emerald-700 to-emerald-500">
+                    <img id="mcCoverImg" alt="" class="hidden absolute inset-0 w-full h-full object-cover">
+                    <label class="absolute top-2 right-2 bg-black/55 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">📷 Capa
+                        <input type="file" accept="image/*" class="hidden" onchange="pickClienteImage(this, 'cover')">
+                    </label>
+                </div>
+                <div class="px-4 pb-4 space-y-3">
+                    <div class="-mt-10 relative w-24">
+                        <img id="mcAvatarImg" alt="" src="icon-192.png" class="w-24 h-24 rounded-full border-4 border-white bg-slate-200 object-cover">
+                        <label class="absolute bottom-0 right-0 bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center cursor-pointer" aria-label="Trocar foto">
+                            📷
+                            <input type="file" accept="image/*" class="hidden" onchange="pickClienteImage(this, 'avatar')">
+                        </label>
+                    </div>
+                    <p id="mcNameDisplay" class="text-xl font-black text-slate-900"></p>
+                    <p class="text-xs text-slate-600">Sua foto e sua capa aparecem no seu perfil de contratante: <b>perfil-contratante.html</b></p>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase mb-1">Seu nome</label>
+                        <input id="mcName" type="text" maxlength="80" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase mb-1">WhatsApp (com DDD)</label>
+                        <input id="mcWhats" type="tel" inputmode="numeric" maxlength="20" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase mb-1">Cidade</label>
+                        <input id="mcCity" maxlength="60" placeholder="Ex.: São Paulo - SP" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase mb-1">Sobre você</label>
+                        <textarea id="mcBio" rows="4" maxlength="300" oninput="document.getElementById('mcBioCount').textContent = this.value.length + '/300'" placeholder="Ex.: Preciso de eletricista e pedreiro para minha casa. Moro na região central." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none"></textarea>
+                        <p id="mcBioCount" class="text-xs text-slate-700 text-right">0/300</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase mb-1">Nome do seu link (opcional)</label>
+                        <input id="mcSlug" maxlength="30" autocapitalize="none" placeholder="ex.: joao-contratante" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none">
+                        <p class="text-xs text-slate-700 mt-1">De 3 a 30 letras minúsculas, números ou hífen. Se deixar vazio, usamos um código automático.</p>
+                    </div>
+                    <label class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-semibold"><span>Mostrar meu perfil para todos</span><input id="mcPublic" type="checkbox" class="w-5 h-5"></label>
+                    <label class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-semibold"><span>Mostrar botão do WhatsApp (meu número fica visível)</span><input id="mcShowWa" type="checkbox" class="w-5 h-5"></label>
+                    <button id="btnSaveMyProfileCliente" onclick="saveMyProfileCliente()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Salvar perfil</button>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
+                <p class="text-xs font-bold uppercase text-slate-800">Link do seu perfil de contratante</p>
+                <input id="mcLink" readonly class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-800 select-all">
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="copyClienteProfileLink()" class="bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">Copiar</button>
+                    <button onclick="shareClienteProfileLink()" class="bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">WhatsApp</button>
+                    <button onclick="window.open(document.getElementById('mcLink').value, '_blank')" class="bg-blue-600 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">Ver perfil</button>
+                </div>
+                <p id="mcLinkNote" class="text-xs text-slate-700"></p>
             </div>
         </div>
 
@@ -2753,12 +2821,109 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             alert('Perfil atualizado!');
         }
 
+        // SÓ ACRESCENTADO: Meu perfil do CONTRATANTE - foto, capa, nome, cidade, sobre você
+        let mcPending = { avatar: null, cover: null };
+        function clienteProfileKey(){ return (userProfile && (userProfile.profile_slug || userProfile.ref_code || userProfile.id)) || ''; }
+        function clienteProfileLink(){ return `${location.origin}/perfil-contratante.html?u=${encodeURIComponent(clienteProfileKey())}`; }
+        function refreshClienteProfileLink(){
+            const el = document.getElementById('mcLink'); if(!el) return;
+            el.value = clienteProfileLink();
+            document.getElementById('mcLinkNote').textContent = (userProfile && userProfile.profile_public)
+                ? (userProfile.profile_hidden ? 'Seu perfil foi ocultado pela administração.' : 'Perfil visível para quem tiver o link.')
+                : 'Seu perfil está desligado: ligue "Mostrar meu perfil para todos" e salve para o link funcionar.';
+        }
+        function atualizarMiniAvatarCliente(){
+            const mini = document.getElementById('clienteAvatarMini'); if(mini) mini.src = /^https:\/\//i.test((userProfile && userProfile.avatar_url) || '') ? userProfile.avatar_url : 'icon-192.png';
+            const nomeEl = document.getElementById('clientePerfilNome'); if(nomeEl) nomeEl.textContent = (userProfile && userProfile.full_name) ? userProfile.full_name : 'Editar foto, capa e dados';
+        }
+        async function openMyProfileCliente(){
+            try { if (currentUser) { const { data: _fresh } = await _supabase.from('profiles').select('*').eq('id', currentUser.id).single(); if (_fresh) { userProfile = _fresh; } } } catch(e){}
+            ['view-cliente', 'view-dashboard', 'view-creator', 'view-document', 'view-admin', 'view-catalog', 'view-referral', 'view-myprofile'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.add('hidden'); });
+            document.getElementById('view-myprofile-cliente').classList.remove('hidden');
+            const u = userProfile || {};
+            mcPending = { avatar: null, cover: null };
+            document.getElementById('mcNameDisplay').textContent = u.full_name || '';
+            document.getElementById('mcName').value = u.full_name || '';
+            document.getElementById('mcWhats').value = u.whatsapp || '';
+            document.getElementById('mcCity').value = u.city || '';
+            document.getElementById('mcBio').value = u.bio || '';
+            document.getElementById('mcBioCount').textContent = (u.bio || '').length + '/300';
+            document.getElementById('mcSlug').value = u.profile_slug || '';
+            document.getElementById('mcPublic').checked = !!u.profile_public;
+            document.getElementById('mcShowWa').checked = u.show_whatsapp !== false;
+            document.getElementById('mcAvatarImg').src = /^https:\/\//i.test(u.avatar_url || '') ? u.avatar_url : 'icon-192.png';
+            const cv = document.getElementById('mcCoverImg');
+            if (/^https:\/\//i.test(u.cover_url || '')) { cv.src = u.cover_url; cv.classList.remove('hidden'); } else { cv.removeAttribute('src'); cv.classList.add('hidden'); }
+            refreshClienteProfileLink();
+            atualizarMiniAvatarCliente();
+            window.scrollTo({ top: 0 });
+        }
+        function voltarPainelCliente(){
+            document.getElementById('view-myprofile-cliente').classList.add('hidden');
+            document.getElementById('view-cliente').classList.remove('hidden');
+            atualizarMiniAvatarCliente();
+            window.scrollTo({ top: 0 });
+        }
+        async function pickClienteImage(input, kind){
+            const f = input.files && input.files[0]; input.value = '';
+            if (!f) return;
+            try {
+                const out = await cropImage(f, kind === 'avatar' ? 400 : 1200, kind === 'avatar' ? 400 : 400);
+                mcPending[kind] = out;
+                const url = URL.createObjectURL(out);
+                if (kind === 'avatar') document.getElementById('mcAvatarImg').src = url;
+                else { const im = document.getElementById('mcCoverImg'); im.src = url; im.classList.remove('hidden'); }
+            } catch (e) { alert('Não consegui usar essa imagem. Tente outra foto.'); }
+        }
+        async function saveMyProfileCliente(){
+            const nome = (document.getElementById('mcName').value || '').trim().replace(/\s+/g, ' ');
+            const whats = (document.getElementById('mcWhats').value || '').replace(/\D/g, '');
+            if (nome.length < 2) { alert('Digite um nome com pelo menos 2 letras.'); return; }
+            if (whats && (whats.length < 10 || whats.length > 13)) { alert('WhatsApp inválido. Use DDD + número.'); return; }
+            const btn = document.getElementById('btnSaveMyProfileCliente'), label = btn.textContent;
+            btn.disabled = true; btn.textContent = 'Salvando...';
+            try {
+                let avatar = (userProfile && userProfile.avatar_url) || null, cover = (userProfile && userProfile.cover_url) || null;
+                if (mcPending.avatar) avatar = await uploadFileToR2(mcPending.avatar);
+                if (mcPending.cover) cover = await uploadFileToR2(mcPending.cover);
+                const g = id => document.getElementById(id);
+                const profSel = (userProfile && userProfile.profession) || '';
+                const args = { p_slug: g('mcSlug').value.trim(), p_bio: g('mcBio').value.trim(), p_city: g('mcCity').value.trim(), p_avatar: avatar, p_cover: cover, p_public: g('mcPublic').checked, p_show_wa: g('mcShowWa').checked };
+                let { error } = await _supabase.rpc('save_my_profile', { ...args, p_profession: profSel });
+                if (error && /p_profession|function|does not exist/i.test(error.message || '')) {
+                    const r2 = await _supabase.rpc('save_my_profile', args);
+                    if (r2.error) throw r2.error;
+                    error = null;
+                }
+                if (error) throw error;
+                try { await _supabase.from('profiles').update({ full_name: nome, whatsapp: whats }).eq('id', currentUser.id); } catch(e){}
+                Object.assign(userProfile, { full_name: nome, whatsapp: whats, profile_slug: args.p_slug.toLowerCase() || null, bio: args.p_bio || null, city: args.p_city || null, avatar_url: avatar, cover_url: cover, profile_public: args.p_public, show_whatsapp: args.p_show_wa });
+                mcPending = { avatar: null, cover: null };
+                refreshClienteProfileLink();
+                document.getElementById('mcNameDisplay').textContent = nome;
+                const wc = document.getElementById('welcomeCliente'); if (wc) wc.textContent = 'Olá, ' + nome;
+                atualizarMiniAvatarCliente();
+                alert('Perfil salvo!');
+            } catch (e) { alert('Não foi possível salvar: ' + (e.message || e)); }
+            btn.disabled = false; btn.textContent = label;
+        }
+        function copyClienteProfileLink(){
+            const el = document.getElementById('mcLink');
+            if (navigator.clipboard) navigator.clipboard.writeText(el.value).catch(() => {});
+            el.select(); try { document.execCommand('copy'); } catch (e) {}
+            alert('Link copiado!');
+        }
+        function shareClienteProfileLink(){
+            const msg = `Conheça meu perfil de contratante no ZapGarantia: ${document.getElementById('mcLink').value}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
         function voltarInicio(){
             // Só acrescenta: volta para o início sem tirar nada e sem deslogar
             if (typeof clientMode !== 'undefined' && clientMode) { location.href = '/'; return; }
             try {
                 if (typeof userProfile !== 'undefined' && userProfile && typeof ehCliente === 'function' && ehCliente(userProfile, currentUser)) {
-                    ['view-creator','view-admin','view-catalog','view-referral','view-myprofile','view-document','view-profissoes','view-recovery','view-auth','view-dashboard'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+                    ['view-creator','view-admin','view-catalog','view-referral','view-myprofile','view-myprofile-cliente','view-document','view-profissoes','view-recovery','view-auth','view-dashboard'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
                     const vc = document.getElementById('view-cliente'); if (vc) vc.classList.remove('hidden');
                     window.scrollTo({ top: 0 });
                     return;
@@ -2781,6 +2946,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             document.getElementById('view-catalog').classList.add('hidden');
             document.getElementById('view-referral').classList.add('hidden');
             document.getElementById('view-myprofile').classList.add('hidden');
+            document.getElementById('view-myprofile-cliente').classList.add('hidden');
             document.getElementById('view-document').classList.add('hidden');
             initApp();
         }
