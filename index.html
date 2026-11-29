@@ -246,6 +246,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         <div class="flex justify-between items-center"><p class="font-bold text-sm">🔍 Resultado da busca</p><button onclick="document.getElementById('resultadoBuscaCliente').classList.add('hidden')" class="text-xs bg-slate-100 px-2 py-1 rounded-lg font-semibold cursor-pointer">Fechar</button></div>
                         <div id="listaBuscaCliente" class="space-y-2"></div>
                     </div>
+                    <!-- SÓ ACRESCENTADO: Perto de você na página do Contratante - igual ao do Profissional, não tira nada -->
+                    <div class="border-t border-slate-100 pt-3 mt-1 space-y-2">
+                        <div class="flex justify-between items-center"><p class="font-bold text-sm">📍 Perto de você</p><span id="pertoStatusCliente" class="text-xs text-slate-600"></span></div>
+                        <p class="text-xs text-slate-600">Veja profissionais e lojas de material de construção mais perto da sua região.</p>
+                        <input id="minhaCidadeCliente" placeholder="Sua cidade / bairro: Ex.: São Paulo - SP" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <button onclick="usarMinhaLocalizacaoCliente()" class="w-full bg-blue-600 text-white font-bold px-3 py-2.5 rounded-xl text-sm cursor-pointer">📍 Usar minha localização</button>
+                        <button onclick="buscarPertoCliente()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm cursor-pointer">Ver profissionais e lojas perto de mim</button>
+                        <div id="listaPertoProfissionaisCliente" class="space-y-2"></div>
+                        <div id="listaPertoLojasCliente" class="space-y-2"></div>
+                    </div>
                 </div>
             </div>
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
@@ -3261,6 +3271,37 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             document.getElementById('listaPertoLojas').innerHTML = listaLojas.length ? '<p class="font-bold text-xs mt-2">🏪 Lojas de material perto de você (' + listaLojas.length + ')</p>' + listaLojas.map(l => '<div class="bg-orange-50 border border-orange-200 rounded-xl p-3 flex gap-3 items-center"><span class="text-2xl">🏪</span><div class="flex-1 min-w-0"><p class="font-bold text-sm">' + esc(l.name) + '</p><p class="text-xs text-slate-700">' + esc(l.banner_text||'') + '</p><p class="text-xs text-slate-600">' + esc(l.city||'') + ' • ' + esc(l.address||'') + '</p></div>' + (l.whatsapp ? '<a href="https://wa.me/55' + esc(String(l.whatsapp).replace(/\D/g,'')) + '" target="_blank" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">WhatsApp</a>' : '') + '</div>').join('') : '<p class="text-xs text-slate-600 text-center py-2">Nenhuma loja parceira nessa região ainda.</p>';
             if(cidade) carregarBannerLojas();
             document.getElementById('pertoStatus').textContent = '✅ Pronto!';
+        }
+
+        // SÓ ACRESCENTADO: Perto de você para o CONTRATANTE - mesma lógica do Profissional, mas mostra no painel do Contratante
+        function usarMinhaLocalizacaoCliente(){
+            if(!navigator.geolocation){ alert('Seu celular não permite pegar localização. Digite sua cidade no campo.'); return; }
+            const st = document.getElementById('pertoStatusCliente'); if(st) st.textContent = 'Pegando sua localização...';
+            navigator.geolocation.getCurrentPosition((pos) => {
+                localStorage.setItem('zg_lat', pos.coords.latitude); localStorage.setItem('zg_lng', pos.coords.longitude);
+                if(st) st.textContent = '📍 Localização pegada!';
+                alert('Localização pegada! Agora toca em Ver profissionais e lojas perto de mim.');
+                buscarPertoCliente();
+            }, () => { alert('Não consegui pegar sua localização. Digite sua cidade no campo e toca em Ver perto de mim.'); }, { timeout: 8000 });
+        }
+        async function buscarPertoCliente(){
+            if(!configLocal.location_enabled){ alert('Localização está desligada pelo admin.'); return; }
+            const campoCliente = document.getElementById('minhaCidadeCliente');
+            let cidade = (campoCliente && campoCliente.value || '').trim();
+            if(!cidade) cidade = (document.getElementById('minhaCidade')?.value || localStorage.getItem('zg_cidade') || '').trim();
+            if(cidade){ localStorage.setItem('zg_cidade', cidade); if(campoCliente) campoCliente.value = cidade; const campoProf = document.getElementById('minhaCidade'); if(campoProf) campoProf.value = cidade; }
+            const st = document.getElementById('pertoStatusCliente'); if(st) st.textContent = 'Buscando perto de você...';
+            let q = _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profile_public', true).order('full_name').limit(50);
+            const { data } = await q;
+            let profs = (data||[]).filter(u => !u.profile_hidden);
+            if(cidade){ const c = cidade.toLowerCase(); const filtrados = profs.filter(u => (u.city||'').toLowerCase().includes(c.split('-')[0].trim()) || c.includes((u.city||'').toLowerCase().split('-')[0].trim())); if(filtrados.length) profs = filtrados; }
+            document.getElementById('listaPertoProfissionaisCliente').innerHTML = profs.length ? '<p class="font-bold text-xs mt-2">👷 Profissionais perto de você (' + profs.length + ')</p>' + profs.slice(0,10).map(u => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png') + '" class="w-12 h-12 rounded-full object-cover bg-white"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name||'Profissional') + '</p><p class="text-xs text-slate-600">' + esc(u.profession||'') + ' • ' + esc(u.city||'') + '</p></div><a href="/perfil.html?u=' + encodeURIComponent(u.id) + '" target="_blank" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a></div>').join('') : '<p class="text-xs text-slate-600 text-center py-2">Nenhum profissional encontrado para essa região. Tente só a cidade, ex.: São Paulo.</p>';
+            const { data: lojas } = await _supabase.from('partner_stores').select('*').eq('active', true).order('created_at', { ascending: false });
+            let listaLojas = lojas || [];
+            if(cidade){ const c = cidade.toLowerCase(); const fl = listaLojas.filter(l => (l.city||'').toLowerCase().includes(c.split('-')[0].trim()) || c.includes((l.city||'').toLowerCase().split('-')[0].trim())); if(fl.length) listaLojas = fl; }
+            document.getElementById('listaPertoLojasCliente').innerHTML = listaLojas.length ? '<p class="font-bold text-xs mt-2">🏪 Lojas de material perto de você (' + listaLojas.length + ')</p>' + listaLojas.map(l => '<div class="bg-orange-50 border border-orange-200 rounded-xl p-3 flex gap-3 items-center"><span class="text-2xl">🏪</span><div class="flex-1 min-w-0"><p class="font-bold text-sm">' + esc(l.name) + '</p><p class="text-xs text-slate-700">' + esc(l.banner_text||'') + '</p><p class="text-xs text-slate-600">' + esc(l.city||'') + ' • ' + esc(l.address||'') + '</p></div>' + (l.whatsapp ? '<a href="https://wa.me/55' + esc(String(l.whatsapp).replace(/\D/g,'')) + '" target="_blank" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">WhatsApp</a>' : '') + '</div>').join('') : '<p class="text-xs text-slate-600 text-center py-2">Nenhuma loja parceira nessa região ainda.</p>';
+            if(cidade) carregarBannerLojas();
+            if(st) st.textContent = '✅ Pronto!';
         }
 
 
