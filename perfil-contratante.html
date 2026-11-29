@@ -562,6 +562,26 @@ async function carregarBannerLojasPerfil(){
   }catch(e){}
 }
 
+// ---------- SÓ ACRESCENTADO: CONTADOR DE VISITAS - não muda nada na tela, só conta ----------
+async function registrarVisita(pagina){
+  try{
+    if(typeof sessionStorage !== 'undefined'){
+      const chave = 'zg_visita_' + pagina;
+      if(sessionStorage.getItem(chave)) return;
+      sessionStorage.setItem(chave, '1');
+    }
+    try{
+      const { data: { user } } = await _supabase.auth.getUser();
+      if(user){
+        const { data: prof } = await _supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
+        if(prof && prof.is_admin) return;
+      }
+    }catch(e){}
+    await _supabase.from('zg_visitas').insert([{ pagina: pagina }]);
+  }catch(e){}
+}
+setTimeout(() => registrarVisita('perfil-contratante'), 1200);
+
 carregarPerfil();
 _supabase.auth.onAuthStateChange(() => { verificarLoginAvaliacao(); });
 </script>
