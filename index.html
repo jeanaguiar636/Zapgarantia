@@ -135,7 +135,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <div id="listaProfissoesMenu" class="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto"></div>
                 <button onclick="verTodosProfissionais()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Ver todos os profissionais</button>
             </div> <div id="headerUserArea" class="flex flex-wrap items-center gap-2 justify-end">
-         <button onclick="voltarInicio()" class="bg-white text-blue-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap cursor-pointer">🏠 Início</button>
          <a href="/resolve/" class="bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap">Resolva</a>
                 <span id="headerPlanBadge" style="display:none" class="text-xs bg-blue-700 px-2.5 py-1 rounded-full font-medium">Plano Gratuito</span>
                 <button id="btnSairHeader" style="display:none" onclick="logout()" class="text-xs bg-red-600 px-3 py-1.5 rounded-full font-medium hover:bg-red-700 transition cursor-pointer">
@@ -227,7 +226,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         <!-- PAINEL DO CLIENTE - NOVO, não mexe no painel do profissional -->
         <div id="view-cliente" class="hidden space-y-5">
-            <button onclick="voltarInicio()" class="w-full bg-white border border-slate-200 font-bold py-2.5 rounded-xl text-xs text-slate-800 cursor-pointer">← Voltar ao início</button>
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
                 <div class="flex justify-between items-center">
                     <div><h1 class="text-lg font-bold text-slate-900" id="welcomeCliente">Olá, Cliente</h1><p class="text-xs text-slate-700">Painel do Cliente - peça orçamentos, acompanhe e avalie.</p></div>
@@ -267,7 +265,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         <!-- DASHBOARD -->
         <div id="view-dashboard" class="hidden space-y-5">
-            <button onclick="voltarInicio()" class="w-full bg-white border border-slate-200 font-bold py-2.5 rounded-xl text-xs text-slate-800 cursor-pointer">← Voltar ao início</button>
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
                 <div class="flex justify-between items-center">
                     <div>
