@@ -29,6 +29,23 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   .line-clamp-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  /* SÓ ACRESCENTADO: Profissionais perto em horizontal - arrasta pro lado, como menu */
+  .carrossel-prof { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; padding-bottom:6px; scrollbar-width:thin; }
+  .carrossel-prof::-webkit-scrollbar { height:6px; }
+  .carrossel-prof::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:99px; }
+  .card-prof-h { flex:0 0 auto; width:128px; scroll-snap-align:start; background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; padding:10px 8px; text-align:center; }
+  .card-prof-h img { width:64px; height:64px; border-radius:9999px; object-fit:cover; background:#fff; border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.15); margin:0 auto; display:block; }
+  .card-prof-h .nome-prof { font-weight:800; font-size:13px; line-height:1.2; margin-top:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:32px; }
+  .card-prof-h .prof-prof { font-size:11px; color:#475569; line-height:1.2; margin-top:2px; min-height:26px; }
+  .card-prof-h .cidade-prof { font-size:11px; color:#64748b; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* SÓ ACRESCENTADO: Banner da loja mais próxima flutuante, pequenininho na lateral, não empurra nada */
+  .banner-flutuante-loja { position:fixed; right:8px; top:50%; transform:translateY(-50%); width:138px; z-index:60; background:#fff; border:1px solid #fed7aa; border-radius:16px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,.22); }
+  .banner-flutuante-loja .topo-loja { background:#f97316; color:#fff; padding:6px 6px 6px 8px; display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:800; }
+  .banner-flutuante-loja .topo-loja button { background:rgba(255,255,255,.25); border:0; color:#fff; width:20px; height:20px; border-radius:9999px; font-weight:900; cursor:pointer; line-height:1; }
+  .banner-flutuante-loja .corpo-loja { padding:8px; text-align:center; }
+  .banner-flutuante-loja .corpo-loja img { width:56px; height:56px; object-fit:cover; border-radius:10px; background:#fff7ed; margin:0 auto; display:block; }
+  .banner-flutuante-loja .nome-loja { font-weight:800; font-size:12px; line-height:1.2; margin-top:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .banner-flutuante-loja .cidade-loja { font-size:11px; color:#64748b; margin-top:2px; }
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
@@ -63,22 +80,16 @@
 
 <main class="max-w-xl mx-auto px-4 py-4 w-full flex-grow space-y-3">
   <button onclick="location.href='/'" class="w-full bg-white border border-slate-200 font-bold py-2.5 rounded-xl text-xs text-slate-800 cursor-pointer">← Voltar ao início</button>
-  <!-- BANNER LOJAS PARCEIRAS POR REGIÃO - só aparece se admin ligou -->
-  <div id="bannerLojasPerfil" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
-    <div class="bg-orange-500 text-white px-4 py-2 flex justify-between items-center"><p class="font-bold text-xs">🏪 Lojas parceiras perto de você</p><span class="text-xs bg-white/20 px-2 py-0.5 rounded">Ofertas da sua região</span></div>
-    <div id="bannerLojasPerfilConteudo" class="p-4 space-y-2"></div>
+  <!-- BANNER LOJA MAIS PRÓXIMA - agora flutuante pequenininho na lateral, não empurra nada, não tira nada -->
+  <div id="bannerLojasPerfil" class="hidden banner-flutuante-loja">
+    <div class="topo-loja"><span>🏪 Loja perto</span><button onclick="fecharBannerLojaFlutuante()" aria-label="Fechar banner da loja">×</button></div>
+    <div id="bannerLojasPerfilConteudo" class="corpo-loja"></div>
   </div>
-  <!-- PERTO DE VOCÊ - no perfil do contratante também -->
-  <div id="secaoPertoPerfil" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-    <p class="font-bold text-sm">📍 Perto de você</p>
-    <p class="text-xs text-slate-600">Profissionais e lojas de material da mesma região deste contratante.</p>
-    <div id="listaPertoPerfil" class="space-y-2"></div>
-  </div>
-
-  <!-- RESULTADO DA BUSCA COM LUPA - contratantes -->
-  <div id="resultadoBusca" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-    <div class="flex justify-between items-center"><p class="font-bold text-sm">🔍 Resultado da busca</p><button onclick="fecharBusca()" class="text-xs bg-slate-100 px-2 py-1 rounded-lg font-semibold cursor-pointer">Fechar</button></div>
-    <div id="listaBusca" class="space-y-2"></div>
+  <!-- PERTO DE VOCÊ - agora em horizontal, arrasta pro lado como menu -->
+  <div id="secaoPertoPerfil" class="hidden bg-white rounded-2xl border border-slate-200 p-3 space-y-2">
+    <div class="flex justify-between items-center"><p class="font-bold text-sm">📍 Perto de você</p><span class="text-xs text-slate-500 whitespace-nowrap">← arraste pro lado →</span></div>
+    <p class="text-xs text-slate-600">Profissionais da mesma região deste contratante. Arraste pro lado para ver todos.</p>
+    <div id="listaPertoPerfil" class="carrossel-prof"></div>
   </div>
 
   <!-- PERFIL DO CONTRATANTE -->
@@ -146,6 +157,12 @@
       <p class="text-xs text-slate-600">As avaliações que ele deixou para profissionais.</p>
       <div id="avaliacoesDadas" class="space-y-2"><p class="text-xs text-slate-600">Carregando...</p></div>
     </div>
+  </div>
+
+  <!-- RESULTADO DA BUSCA COM LUPA - contratantes -->
+  <div id="resultadoBusca" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+    <div class="flex justify-between items-center"><p class="font-bold text-sm">🔍 Resultado da busca</p><button onclick="fecharBusca()" class="text-xs bg-slate-100 px-2 py-1 rounded-lg font-semibold cursor-pointer">Fechar</button></div>
+    <div id="listaBusca" class="space-y-2"></div>
   </div>
 
   <!-- LISTA POR PROFISSÃO / TODOS -->
@@ -493,6 +510,8 @@ async function enviarOferta(){
   document.getElementById('ofertaNota').value = ''; document.getElementById('ofertaFoto').value = ''; document.getElementById('ofertaFotoPreview').classList.add('hidden');
 }
 
+function fecharBannerLojaFlutuante(){ document.getElementById('bannerLojasPerfil').classList.add('hidden'); }
+
 // ---------- BANNER LOJAS + PERTO NO PERFIL DO CONTRATANTE ----------
 async function carregarBannerLojasPerfil(){
   try{
@@ -507,7 +526,8 @@ async function carregarBannerLojasPerfil(){
       if(cidadePerfil){ const fl = lista.filter(l => (l.city||'').toLowerCase().includes(cidadePerfil.split('-')[0].trim()) || cidadePerfil.includes((l.city||'').toLowerCase().split('-')[0].trim())); if(fl.length) lista = fl; }
       if(lista.length){
         const box = document.getElementById('bannerLojasPerfil'); box.classList.remove('hidden');
-        document.getElementById('bannerLojasPerfilConteudo').innerHTML = lista.map(l => '<div class="border border-orange-200 bg-orange-50 rounded-xl p-3 flex gap-3 items-center">' + (l.banner_image ? '<img src="' + esc(l.banner_image) + '" class="w-16 h-16 object-cover rounded-lg bg-white">' : '<span class="text-3xl">🏪</span>') + '<div class="flex-1 min-w-0"><p class="font-bold text-sm">' + esc(l.name) + '</p><p class="text-xs text-slate-700">' + esc(l.banner_text || 'Material de construção perto de você') + '</p><p class="text-xs text-slate-600">' + esc(l.city||'') + '</p></div>' + (l.whatsapp ? '<a href="https://wa.me/55' + esc(String(l.whatsapp).replace(/\D/g,'')) + '" target="_blank" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">WhatsApp</a>' : '') + '</div>').join('');
+        const lojaPerto = lista[0];
+        document.getElementById('bannerLojasPerfilConteudo').innerHTML = (lojaPerto.banner_image ? '<img src="' + esc(lojaPerto.banner_image) + '">' : '<span style="font-size:32px;">🏪</span>') + '<p class="nome-loja">' + esc(lojaPerto.name) + '</p><p class="cidade-loja">' + esc(lojaPerto.city||'') + '</p><p style="font-size:11px;color:#475569;margin-top:4px;">' + esc(lojaPerto.banner_text || 'Material perto de você') + '</p>' + (lojaPerto.whatsapp ? '<a href="https://wa.me/55' + esc(String(lojaPerto.whatsapp).replace(/\D/g,'')) + '" target="_blank" style="display:block;margin-top:8px;background:#059669;color:#fff;font-size:11px;font-weight:800;padding:7px 0;border-radius:10px;">WhatsApp</a>' : '');
       }
     }
     if(locOn && cidadePerfil){
@@ -516,7 +536,7 @@ async function carregarBannerLojasPerfil(){
       listaP = listaP.filter(u => (u.city||'').toLowerCase().includes(cidadePerfil.split('-')[0].trim()));
       if(listaP.length){
         document.getElementById('secaoPertoPerfil').classList.remove('hidden');
-        document.getElementById('listaPertoPerfil').innerHTML = listaP.slice(0,5).map(u => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="'+esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png')+'" class="w-12 h-12 rounded-full object-cover bg-white"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">'+esc(u.full_name||'Profissional')+'</p><p class="text-xs text-slate-600">'+esc(u.profession||'')+' • '+esc(u.city||'')+'</p></div><a href="/perfil.html?u='+encodeURIComponent(u.id)+'" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a></div>').join('');
+        document.getElementById('listaPertoPerfil').innerHTML = listaP.slice(0,10).map(u => '<div class="card-prof-h"><img src="'+esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png')+'"><p class="nome-prof">'+esc(u.full_name||'Profissional')+'</p><p class="prof-prof">'+esc(u.profession||'Profissional')+'</p><p class="cidade-prof">'+esc(u.city||'')+'</p><a href="/perfil.html?u='+encodeURIComponent(u.id)+'" style="display:block;margin-top:8px;background:#2563eb;color:#fff;font-size:11px;font-weight:800;padding:7px 0;border-radius:10px;">Ver perfil</a><a href="/perfil.html?u='+encodeURIComponent(u.id)+'" style="display:block;margin-top:6px;background:#059669;color:#fff;font-size:11px;font-weight:800;padding:7px 0;border-radius:10px;">Pedir orçamento</a></div>').join('');
       }
     }
   }catch(e){}
