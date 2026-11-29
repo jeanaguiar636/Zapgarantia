@@ -258,6 +258,9 @@ async function carregarPerfil(){
     document.getElementById('servicos').innerHTML='<p class="text-xs text-slate-600">Use a busca ou o menu para encontrar profissionais.</p>';
     carregarProfissoes();
     verificarLoginAvaliacao();
+    // Se veio de link antigo ?busca=pintor, já preenche e busca sozinho - não pede para digitar de novo
+    const buscaAntiga = new URLSearchParams(location.search).get('busca');
+    if (buscaAntiga) { const inp = document.getElementById('buscaTopo'); if (inp) inp.value = buscaAntiga; setTimeout(() => { buscarProfissionais(); }, 300); }
     return;
   }
   // Tenta por id, slug ou ref_code
