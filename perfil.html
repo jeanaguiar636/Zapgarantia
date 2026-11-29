@@ -44,9 +44,10 @@
   <div class="max-w-xl mx-auto px-4 pb-3">
     <div class="flex gap-2 bg-white rounded-xl p-1.5 items-center">
       <span class="pl-2 text-lg">🔍</span>
-      <input id="buscaTopo" oninput="buscarProfissionais()" placeholder="Buscar profissional: nome, profissão, cidade..." class="flex-1 text-sm text-slate-800 focus:outline-none py-1.5" autocomplete="off">
+      <input id="buscaTopo" oninput="document.getElementById('avisoBusca').classList.add('hidden')" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarProfissionais();}" placeholder="Buscar profissional: nome, profissão, cidade..." class="flex-1 text-sm text-slate-800 focus:outline-none py-1.5" autocomplete="off">
       <button onclick="buscarProfissionais()" class="bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Buscar</button>
     </div>
+    <p id="avisoBusca" class="hidden text-[11px] text-blue-100 px-1 pt-1">Digite pelo menos 2 letras. Ex.: eletricista, João, São Paulo</p>
   </div>
   <!-- MENU 3 PONTINHOS -->
   <div id="menu3" class="hidden absolute top-16 left-3 right-3 max-w-xl mx-auto z-50 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 space-y-2 text-slate-800">
@@ -226,7 +227,9 @@ async function carregarListaProfissionais(profissao){
 // ---------- BUSCA COM LUPA ----------
 async function buscarProfissionais(){
   const q=(document.getElementById('buscaTopo').value||'').trim();
-  if(q.length < 2){ alert('Digite pelo menos 2 letras para buscar. Ex.: eletricista, João, São Paulo'); return; }
+  const aviso=document.getElementById('avisoBusca');
+  if(q.length < 2){ if(aviso) aviso.classList.remove('hidden'); return; }
+  if(aviso) aviso.classList.add('hidden');
   const box=document.getElementById('resultadoBusca'); box.classList.remove('hidden');
   document.getElementById('listaBusca').innerHTML='<p class="text-xs text-slate-600">Buscando...</p>';
   const { data } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profile_public', true).order('full_name').limit(50);
@@ -235,7 +238,7 @@ async function buscarProfissionais(){
     return q.toLowerCase().split(' ').every(w=>hay.includes(w));
   });
   document.getElementById('listaBusca').innerHTML = lista.length ? lista.map(u=>'<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="'+esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png')+'" class="w-12 h-12 rounded-full object-cover bg-white"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">'+esc(u.full_name||'Profissional')+'</p><p class="text-xs text-slate-600">'+esc(u.profession||'')+' • '+esc(u.city||'')+'</p></div><a href="/perfil.html?u='+encodeURIComponent(u.id)+'" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a></div>').join('') : '<p class="text-xs text-slate-600">Nenhum profissional encontrado para "'+esc(q)+'". Tente só a profissão, ex.: eletricista, ou só a cidade.</p>';
-  box.scrollIntoView({behavior:'smooth'});
+  /* sem scroll - a barra fica parada no topo para voce ver o que digitou */
 }
 function fecharBusca(){ document.getElementById('resultadoBusca').classList.add('hidden'); }
 function compartilhar(){
