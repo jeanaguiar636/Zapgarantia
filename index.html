@@ -638,6 +638,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <button id="tabProfissoes" onclick="adminTab('profissoes')" class="flex-1 py-2 rounded-lg cursor-pointer">Profissões</button>
                     <button id="tabLojas" onclick="adminTab('lojas')" class="flex-1 py-2 rounded-lg cursor-pointer">Lojas</button>
                     <button id="tabLocalizacao" onclick="adminTab('localizacao')" class="flex-1 py-2 rounded-lg cursor-pointer">Localização</button>
+                    <button id="tabVisitas" onclick="adminTab('visitas')" class="flex-1 py-2 rounded-lg cursor-pointer">Visitas</button>
                 </div>
 
                 <div id="adminPaneUsers" class="space-y-3">
@@ -702,6 +703,23 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         <button id="btnToggleBannerFlutuante" onclick="adminToggleBannerFlutuante()" class="shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer bg-slate-200">Carregando...</button>
                     </div>
                     <p class="text-xs text-slate-600">Dica: deixe Localização LIGADO e Banner LIGADO para o usuário ver tudo. Para esconder, toca no botão para virar DESLIGADO. O fino e o flutuante você liga e desliga separados. Se o Banner geral estiver DESLIGADO, os 2 somem.</p>
+                </div>
+                <!-- SÓ ACRESCENTADO: Contador de visitas - só admin vê, porque fica dentro do Painel Admin -->
+                <div id="adminPaneVisitas" class="hidden space-y-3">
+                    <p class="text-xs font-bold uppercase text-slate-700">👁️ Contador de visitas - só você como admin vê</p>
+                    <p class="text-xs text-slate-600">Conta 1 vez por aba aberta, por página. Recarregar a mesma aba não conta de novo. Sua visita como admin não conta, pra não inflar o número.</p>
+                    <div class="grid grid-cols-2 gap-2 text-center">
+                        <div class="bg-purple-50 border border-purple-100 rounded-xl p-3"><span class="text-xs font-bold text-purple-700 block uppercase">Total</span><span id="visitasTotal" class="text-xl font-black text-purple-900">—</span></div>
+                        <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3"><span class="text-xs font-bold text-emerald-700 block uppercase">Hoje</span><span id="visitasHoje" class="text-xl font-black text-emerald-900">—</span></div>
+                        <div class="bg-blue-50 border border-blue-100 rounded-xl p-3"><span class="text-xs font-bold text-blue-700 block uppercase">Últimos 7 dias</span><span id="visitas7" class="text-xl font-black text-blue-900">—</span></div>
+                        <div class="bg-amber-50 border border-amber-100 rounded-xl p-3"><span class="text-xs font-bold text-amber-700 block uppercase">Últimos 30 dias</span><span id="visitas30" class="text-xl font-black text-amber-900">—</span></div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                        <p class="font-bold text-sm mb-2">Visitas por página</p>
+                        <div id="visitasPorPagina" class="text-xs text-slate-700 space-y-1"><p class="text-slate-500">Carregando...</p></div>
+                    </div>
+                    <p id="visitasAviso" class="text-xs text-slate-600"></p>
+                    <button onclick="carregarContadorVisitas()" class="w-full bg-purple-700 text-white font-bold py-2.5 rounded-xl text-sm cursor-pointer">Atualizar contador</button>
                 </div>
                 <div id="adminPaneProfissoes" class="hidden space-y-3">
                     <p class="text-xs font-bold uppercase text-slate-700">Profissões - o que aparece no menu de 3 pontinhos</p>
@@ -2651,9 +2669,72 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             await loadAdmin();
         }
 
+        // ---------- SÓ ACRESCENTADO: CONTADOR DE VISITAS - só admin vê ----------
+        // Conta 1 vez por aba aberta, por página. Sua visita como admin não conta.
+        async function registrarVisita(pagina){
+          try{
+            if(typeof sessionStorage !== 'undefined'){
+              const chave = 'zg_visita_' + pagina;
+              if(sessionStorage.getItem(chave)) return;
+              sessionStorage.setItem(chave, '1');
+            }
+            // Se quem abriu é admin logado, não conta
+            try{
+              const { data: { user } } = await _supabase.auth.getUser();
+              if(user){
+                const { data: prof } = await _supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
+                if(prof && prof.is_admin) return;
+              }
+            }catch(e){}
+            await _supabase.from('zg_visitas').insert([{ pagina: pagina }]);
+          }catch(e){}
+        }
+        async function carregarContadorVisitas(){
+          const aviso = document.getElementById('visitasAviso');
+          const porPagina = document.getElementById('visitasPorPagina');
+          try{
+            if(aviso) aviso.textContent = 'Carregando...';
+            if(porPagina) porPagina.innerHTML = '<p class="text-slate-500">Carregando...</p>';
+            const agora = new Date();
+            const hoje0 = new Date(agora); hoje0.setHours(0,0,0,0);
+            const d7 = new Date(agora.getTime() - 7*24*60*60*1000);
+            const d30 = new Date(agora.getTime() - 30*24*60*60*1000);
+            async function contar(filtro){
+              let q = _supabase.from('zg_visitas').select('id', { count: 'exact', head: true });
+              if(filtro && filtro.pagina) q = q.eq('pagina', filtro.pagina);
+              if(filtro && filtro.desde) q = q.gte('created_at', filtro.desde.toISOString());
+              const { count, error } = await q;
+              if(error) throw error;
+              return count || 0;
+            }
+            const total = await contar({});
+            const hoje = await contar({ desde: hoje0 });
+            const dias7 = await contar({ desde: d7 });
+            const dias30 = await contar({ desde: d30 });
+            const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = String(v); };
+            set('visitasTotal', total); set('visitasHoje', hoje); set('visitas7', dias7); set('visitas30', dias30);
+            const paginas = [
+              { key: 'inicio', label: 'Início (página principal)' },
+              { key: 'perfil-profissional', label: 'Perfil do profissional' },
+              { key: 'perfil-contratante', label: 'Perfil do contratante' },
+              { key: 'orcamento-cliente', label: 'Orçamento do cliente (/c/)' },
+            ];
+            let linhas = '';
+            for(const pg of paginas){
+              const v = await contar({ pagina: pg.key });
+              linhas += '<div class="flex justify-between gap-2"><span>' + pg.label + '</span><b>' + v + '</b></div>';
+            }
+            if(porPagina) porPagina.innerHTML = linhas;
+            if(aviso) aviso.textContent = 'Atualizado agora. Se aparecer 0 em tudo, é porque ainda não rodou o SQL do contador no Supabase.';
+          }catch(e){
+            if(aviso) aviso.textContent = 'Ainda não consegui ler o contador. Rode o SQL zapgarantia-contador-visitas.sql no Supabase > SQL Editor > Run, depois toca em Atualizar contador.';
+            if(porPagina) porPagina.innerHTML = '<p class="text-slate-500">Sem dados ainda.</p>';
+          }
+        }
+
         function adminTab(t) {
             const on = 'flex-1 py-2 rounded-lg cursor-pointer bg-purple-700 text-white', off = 'flex-1 py-2 rounded-lg cursor-pointer bg-slate-100 text-slate-800';
-            [['users', 'tabUsers', 'adminPaneUsers'], ['pay', 'tabPay', 'adminPanePay'], ['set', 'tabSet', 'adminPaneSettings'], ['cat', 'tabCat', 'adminPaneCatalog'], ['ref', 'tabRef', 'adminPaneRef'], ['marca', 'tabMarca', 'adminPaneMarca'], ['avaliacoes', 'tabAvaliacoes', 'adminPaneAvaliacoes'], ['recursos', 'tabRecursos', 'adminPaneRecursos'], ['profissoes', 'tabProfissoes', 'adminPaneProfissoes'], ['lojas', 'tabLojas', 'adminPaneLojas'], ['localizacao', 'tabLocalizacao', 'adminPaneLocalizacao']].forEach(([k, b, p]) => {
+            [['users', 'tabUsers', 'adminPaneUsers'], ['pay', 'tabPay', 'adminPanePay'], ['set', 'tabSet', 'adminPaneSettings'], ['cat', 'tabCat', 'adminPaneCatalog'], ['ref', 'tabRef', 'adminPaneRef'], ['marca', 'tabMarca', 'adminPaneMarca'], ['avaliacoes', 'tabAvaliacoes', 'adminPaneAvaliacoes'], ['recursos', 'tabRecursos', 'adminPaneRecursos'], ['profissoes', 'tabProfissoes', 'adminPaneProfissoes'], ['lojas', 'tabLojas', 'adminPaneLojas'], ['localizacao', 'tabLocalizacao', 'adminPaneLocalizacao'], ['visitas', 'tabVisitas', 'adminPaneVisitas']].forEach(([k, b, p]) => {
                 const btn = document.getElementById(b); if(btn) btn.className = t === k ? on : off;
                 const pane = document.getElementById(p); if(pane) pane.classList.toggle('hidden', t !== k);
             });
@@ -2667,6 +2748,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             if (t === 'profissoes') adminCarregarProfissoes();
             if (t === 'lojas') adminCarregarLojas();
             if (t === 'localizacao') adminCarregarConfigLocalizacao();
+            if (t === 'visitas') carregarContadorVisitas();
         }
 
         async function loadAdmin() {
@@ -3597,6 +3679,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             setTimeout(() => { if (typeof carregarSimulados === 'function' && currentUser) { carregarSimulados(); carregarSimuladosParaUsar(); trocarTipoCalculadora(); } }, 1500);
 
             setTimeout(() => { if (typeof carregarConfigLocalizacao === 'function') carregarConfigLocalizacao(); }, 1200);
+            setTimeout(() => { if (typeof registrarVisita === 'function') registrarVisita('inicio'); }, 1500);
 
             setTimeout(() => { if (typeof carregarPedidosOrcamento === 'function' && currentUser) carregarPedidosOrcamento(); }, 1500);
 
