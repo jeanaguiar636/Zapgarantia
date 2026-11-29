@@ -38,6 +38,7 @@
       <button onclick="toggleMenu(event)" class="w-9 h-9 rounded-full bg-blue-700 text-white font-black text-lg leading-none cursor-pointer" aria-label="Abrir menu">⋮</button>
       <a href="/" class="flex items-center gap-2"><span class="text-lg font-bold tracking-tight">ZapGarantia</span></a>
     </div>
+    <a href="/" class="bg-white text-blue-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap">🏠 Início</a>
     <a href="/resolve/" class="bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap">Resolva</a>
   </div>
   <!-- BUSCA COM LUPA - buscar profissionais -->
@@ -61,6 +62,7 @@
 </header>
 
 <main class="max-w-xl mx-auto px-4 py-4 w-full flex-grow space-y-3">
+  <button onclick="location.href='/'" class="w-full bg-white border border-slate-200 font-bold py-2.5 rounded-xl text-xs text-slate-800 cursor-pointer">← Voltar ao início</button>
   <!-- BANNER LOJAS PARCEIRAS POR REGIÃO - só aparece se admin ligou -->
   <div id="bannerLojasPerfil" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
     <div class="bg-orange-500 text-white px-4 py-2 flex justify-between items-center"><p class="font-bold text-xs">🏪 Lojas parceiras perto de você</p><span class="text-xs bg-white/20 px-2 py-0.5 rounded">Ofertas da sua região</span></div>
