@@ -426,7 +426,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <p id="mpName" class="text-xl font-black text-slate-900"></p>
                     <div>
                         <label class="block text-xs font-semibold uppercase mb-1">Sua profissão</label>
-                        <select id="mpProfissao" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none"><option value="">Escolha sua profissão</option></select>
+                        <select id="mpProfissao" onchange="salvarProfissaoAgora()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none"><option value="">Escolha sua profissão</option></select>
                         <p class="text-xs text-slate-600 mt-1">É assim que você aparece no menu de 3 pontinhos para quem procura.</p>
                     </div>
                     <div>
@@ -2036,7 +2036,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 ? (userProfile.profile_hidden ? 'Seu perfil foi ocultado pela administração.' : 'Perfil visível para quem tiver o link.')
                 : 'Seu perfil está desligado: ligue "Mostrar meu perfil para todos" e salve para o link funcionar.';
         }
-        function openMyProfile() {
+        async function openMyProfile() {
+            // Recarrega o perfil fresco do banco - senão mostra profissão velha/vazia
+            try { if (currentUser) { const { data: _fresh } = await _supabase.from('profiles').select('*').eq('id', currentUser.id).single(); if (_fresh) { userProfile = _fresh; } } } catch(e){}
+
             ['view-dashboard', 'view-creator', 'view-document', 'view-admin', 'view-catalog', 'view-referral'].forEach(id => document.getElementById(id).classList.add('hidden'));
             document.getElementById('view-myprofile').classList.remove('hidden');
             const u = userProfile || {};
@@ -2062,11 +2065,26 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 if (mpPending.avatar) avatar = await uploadFileToR2(mpPending.avatar);
                 if (mpPending.cover) cover = await uploadFileToR2(mpPending.cover);
                 const g = id => document.getElementById(id);
+                // Profissão: usa a do campo, se o campo estiver vazio usa a que já estava salva para não apagar sem querer
+                const profSel = (document.getElementById('mpProfissao')?.value || '').trim() || (userProfile && userProfile.profession) || '';
+                try { if (profSel) localStorage.setItem('zg_profissao', profSel); } catch(e){}
                 const args = { p_slug: g('mpSlug').value.trim(), p_bio: g('mpBio').value.trim(), p_city: g('mpCity').value.trim(),
                     p_avatar: avatar, p_cover: cover, p_public: g('mpPublic').checked, p_show_wa: g('mpShowWa').checked };
-                const { error } = await _supabase.rpc('save_my_profile', args);
+                // Tenta salvar tudo junto, com a profissão dentro da função do banco
+                let { error } = await _supabase.rpc('save_my_profile', { ...args, p_profession: profSel });
+                if (error && /p_profession|function|does not exist/i.test(error.message || '')) {
+                    // Função antiga no banco - salva o resto sem profissão e tenta a profissão direto
+                    const r2 = await _supabase.rpc('save_my_profile', args);
+                    if (r2.error) throw r2.error;
+                    if (profSel) {
+                        const up = await _supabase.from('profiles').update({ profession: profSel }).eq('id', currentUser.id);
+                        if (up.error) throw new Error('Perfil salvo, mas a profissão não salvou: ' + up.error.message + ' - rode o SQL da profissão.');
+                    }
+                    error = null;
+                }
                 if (error) throw error;
-                const profSel = document.getElementById('mpProfissao')?.value || ''; if (profSel) { await _supabase.from('profiles').update({ profession: profSel }).eq('id', currentUser.id); }
+                // Garantia extra: tenta o update direto também (se o RLS deixar)
+                if (profSel) { try { await _supabase.from('profiles').update({ profession: profSel }).eq('id', currentUser.id); } catch(e){} }
                 Object.assign(userProfile, { profession: profSel || userProfile.profession, profile_slug: args.p_slug.toLowerCase() || null, bio: args.p_bio || null, city: args.p_city || null,
                     avatar_url: avatar, cover_url: cover, profile_public: args.p_public, show_whatsapp: args.p_show_wa });
                 mpPending = { avatar: null, cover: null };
@@ -3042,10 +3060,35 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
         async function carregarProfissoesSelect(){
             const sel = document.getElementById('mpProfissao'); if(!sel) return;
+            // Se o usuário já escolheu antes da lista carregar, não apaga a escolha dele
+            const jaEscolhida = sel.value || '';
             await carregarProfissoesMenu();
-            const atual = (userProfile && userProfile.profession) || '';
+            const atual = jaEscolhida || (userProfile && userProfile.profession) || (function(){ try { return localStorage.getItem('zg_profissao') || ''; } catch(e){ return ''; } })() || '';
             sel.innerHTML = '<option value="">Escolha sua profissão</option>' + profissoesLista.map(p => '<option value="' + esc(p.name) + '"' + (p.name === atual ? ' selected' : '') + '>' + esc((p.icon||'') + ' ' + p.name) + '</option>').join('');
             if (atual && !profissoesLista.find(p => p.name === atual)) { sel.innerHTML += '<option value="' + esc(atual) + '" selected>' + esc(atual) + '</option>'; }
+            if (atual) { try { sel.value = atual; } catch(e){} }
+        }
+        // Salva a profissão na hora que trocar - escolheu uma vez, fica. Só muda se trocar de novo.
+        async function salvarProfissaoAgora(){
+            const sel = document.getElementById('mpProfissao'); if(!sel) return;
+            const profSel = (sel.value || '').trim(); if(!profSel) return;
+            try { localStorage.setItem('zg_profissao', profSel); } catch(e){}
+            if (userProfile) userProfile.profession = profSel;
+            try {
+                // 1) Tenta salvar pela função do banco (que passa pelo RLS)
+                let { error } = await _supabase.rpc('save_my_profile', { p_slug: (userProfile && userProfile.profile_slug) || '', p_bio: (userProfile && userProfile.bio) || '', p_city: (userProfile && userProfile.city) || '', p_avatar: (userProfile && userProfile.avatar_url) || null, p_cover: (userProfile && userProfile.cover_url) || null, p_public: !!(userProfile && userProfile.profile_public), p_show_wa: (userProfile ? userProfile.show_whatsapp !== false : true), p_profession: profSel });
+                if (error && /p_profession|function|does not exist/i.test(error.message || '')) {
+                    // Função antiga no banco - salva direto
+                    const up = await _supabase.from('profiles').update({ profession: profSel }).eq('id', currentUser.id);
+                    if (up.error) throw up.error;
+                } else if (error) throw error;
+                else {
+                    // Função nova já salvou, tenta também o update direto como garantia (se o RLS deixar)
+                    try { await _supabase.from('profiles').update({ profession: profSel }).eq('id', currentUser.id); } catch(e){}
+                }
+            } catch(e) {
+                alert('Profissão escolhida, mas não salvou no banco ainda: ' + (e.message || e) + ' - rode o SQL da profissão para ela ficar fixa e aparecer na pesquisa.');
+            }
         }
         // ---------- ADMIN - PROFISSÕES ----------
         async function adminCarregarProfissoes(){
