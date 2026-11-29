@@ -692,7 +692,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         <div><p class="font-bold text-sm">🏪 Banner de lojas parceiras</p><p class="text-xs text-slate-600">Mostra o banner da loja da região do usuário, no topo e em Perto de você.</p></div>
                         <button id="btnToggleBanner" onclick="adminToggleBanner()" class="shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer bg-slate-200">Carregando...</button>
                     </div>
-                    <p class="text-xs text-slate-600">Dica: deixe Localização LIGADO e Banner LIGADO para o usuário ver tudo. Para esconder, toca no botão para virar DESLIGADO.</p>
+                    <!-- SÓ ACRESCENTADO: 2 espaços de banner - fino em cima e flutuante. Não tira nenhum botão que já existia. -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-2">
+                        <div><p class="font-bold text-sm">▬ Banner fino em cima</p><p class="text-xs text-slate-600">Faixa fina logo abaixo do cabeçalho, no lugar do botão Voltar ao início. Imagem à esquerda, nome da loja no meio. Vale para perfil do profissional e do contratante.</p></div>
+                        <button id="btnToggleBannerFino" onclick="adminToggleBannerFino()" class="shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer bg-slate-200">Carregando...</button>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between items-center gap-2">
+                        <div><p class="font-bold text-sm">💬 Banner flutuante na lateral</p><p class="text-xs text-slate-600">Quadradinho pequeno flutuando no lado direito da tela, não empurra nada. Vale para perfil do profissional e do contratante.</p></div>
+                        <button id="btnToggleBannerFlutuante" onclick="adminToggleBannerFlutuante()" class="shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer bg-slate-200">Carregando...</button>
+                    </div>
+                    <p class="text-xs text-slate-600">Dica: deixe Localização LIGADO e Banner LIGADO para o usuário ver tudo. Para esconder, toca no botão para virar DESLIGADO. O fino e o flutuante você liga e desliga separados. Se o Banner geral estiver DESLIGADO, os 2 somem.</p>
                 </div>
                 <div id="adminPaneProfissoes" class="hidden space-y-3">
                     <p class="text-xs font-bold uppercase text-slate-700">Profissões - o que aparece no menu de 3 pontinhos</p>
@@ -3351,11 +3360,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
 
         // ---------- LOCALIZAÇÃO + LOJAS PARCEIRAS ----------
-        let configLocal = { location_enabled: true, banner_enabled: true };
+        let configLocal = { location_enabled: true, banner_enabled: true, banner_fino_enabled: true, banner_flutuante_enabled: true };
         async function carregarConfigLocalizacao(){
             try{
                 const { data } = await _supabase.from('admin_config').select('*');
-                (data||[]).forEach(r => { if(r.key === 'location_enabled') configLocal.location_enabled = r.value === 'true' || r.value === true; if(r.key === 'banner_enabled') configLocal.banner_enabled = r.value === 'true' || r.value === true; });
+                (data||[]).forEach(r => { if(r.key === 'location_enabled') configLocal.location_enabled = r.value === 'true' || r.value === true; if(r.key === 'banner_enabled') configLocal.banner_enabled = r.value === 'true' || r.value === true; if(r.key === 'banner_fino_enabled') configLocal.banner_fino_enabled = r.value === 'true' || r.value === true; if(r.key === 'banner_flutuante_enabled') configLocal.banner_flutuante_enabled = r.value === 'true' || r.value === true; });
             }catch(e){}
             // Aplica na tela do usuário
             const sec = document.getElementById('secaoPertoVoce'); if(sec) sec.style.display = configLocal.location_enabled ? '' : 'none';
@@ -3363,6 +3372,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             // Botões do admin
             const b1 = document.getElementById('btnToggleLocalizacao'); if(b1){ b1.textContent = configLocal.location_enabled ? 'LIGADO ✅' : 'DESLIGADO ⛔'; b1.className = 'shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer ' + (configLocal.location_enabled ? 'bg-emerald-600 text-white' : 'bg-red-100 text-red-700'); }
             const b2 = document.getElementById('btnToggleBanner'); if(b2){ b2.textContent = configLocal.banner_enabled ? 'LIGADO ✅' : 'DESLIGADO ⛔'; b2.className = 'shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer ' + (configLocal.banner_enabled ? 'bg-emerald-600 text-white' : 'bg-red-100 text-red-700'); }
+            const bFino = document.getElementById('btnToggleBannerFino'); if(bFino){ bFino.textContent = configLocal.banner_fino_enabled ? 'LIGADO ✅' : 'DESLIGADO ⛔'; bFino.className = 'shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer ' + (configLocal.banner_fino_enabled ? 'bg-emerald-600 text-white' : 'bg-red-100 text-red-700'); }
+            const bFlu = document.getElementById('btnToggleBannerFlutuante'); if(bFlu){ bFlu.textContent = configLocal.banner_flutuante_enabled ? 'LIGADO ✅' : 'DESLIGADO ⛔'; bFlu.className = 'shrink-0 px-3 py-2 rounded-lg font-bold text-xs cursor-pointer ' + (configLocal.banner_flutuante_enabled ? 'bg-emerald-600 text-white' : 'bg-red-100 text-red-700'); }
             if(configLocal.banner_enabled) carregarBannerLojas();
         }
         async function adminToggleLocalizacao(){
@@ -3373,6 +3384,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         async function adminToggleBanner(){
             configLocal.banner_enabled = !configLocal.banner_enabled;
             await _supabase.from('admin_config').upsert([{ key: 'banner_enabled', value: String(configLocal.banner_enabled) }], { onConflict: 'key' });
+            carregarConfigLocalizacao();
+        }
+        async function adminToggleBannerFino(){
+            configLocal.banner_fino_enabled = !configLocal.banner_fino_enabled;
+            await _supabase.from('admin_config').upsert([{ key: 'banner_fino_enabled', value: String(configLocal.banner_fino_enabled) }], { onConflict: 'key' });
+            carregarConfigLocalizacao();
+        }
+        async function adminToggleBannerFlutuante(){
+            configLocal.banner_flutuante_enabled = !configLocal.banner_flutuante_enabled;
+            await _supabase.from('admin_config').upsert([{ key: 'banner_flutuante_enabled', value: String(configLocal.banner_flutuante_enabled) }], { onConflict: 'key' });
             carregarConfigLocalizacao();
         }
         async function adminCarregarLojas(){
