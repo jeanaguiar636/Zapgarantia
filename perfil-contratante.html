@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perfil do Contratante - ZapGarantia</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  .line-clamp-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+<header class="bg-blue-600 text-white shadow-md sticky top-0 z-40">
+  <div class="max-w-xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+    <div class="flex items-center gap-2">
+      <button onclick="toggleMenu(event)" class="w-9 h-9 rounded-full bg-blue-700 text-white font-black text-lg leading-none cursor-pointer" aria-label="Abrir menu">⋮</button>
+      <a href="/" class="flex items-center gap-2"><span class="text-lg font-bold tracking-tight">ZapGarantia</span></a>
+    </div>
+    <a href="/" class="bg-white text-blue-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap">🏠 Início</a>
+    <a href="/resolve/" class="bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap">Resolva</a>
+  </div>
+  <!-- BUSCA COM LUPA - buscar contratante -->
+  <div class="max-w-xl mx-auto px-4 pb-3">
+    <div class="flex gap-2 bg-white rounded-xl p-1.5 items-center">
+      <span class="pl-2 text-lg">🔍</span>
+      <input id="buscaTopo" oninput="document.getElementById('avisoBusca').classList.add('hidden')" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarContratantes();}" placeholder="Buscar contratante: nome, cidade..." class="flex-1 text-sm text-slate-800 focus:outline-none py-1.5" autocomplete="off">
+      <button onclick="buscarContratantes()" class="bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Buscar</button>
+    </div>
+    <p id="avisoBusca" class="hidden text-[11px] text-blue-100 px-1 pt-1">Digite pelo menos 2 letras. Ex.: João, São Paulo</p>
+  </div>
+  <!-- MENU 3 PONTINHOS -->
+  <div id="menu3" class="hidden absolute top-16 left-3 right-3 max-w-xl mx-auto z-50 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 space-y-2 text-slate-800">
+    <div class="flex justify-between items-center"><p class="font-bold text-sm">🔧 O que você precisa?</p><button onclick="fecharMenu()" class="text-slate-500 font-bold px-2 cursor-pointer">×</button></div>
+    <p class="text-xs text-slate-600">Escolha uma profissão para ver os profissionais.</p>
+    <input id="buscaProfissaoMenu" oninput="filtrarProfissoes()" placeholder="Buscar profissão: eletricista, encanador..." class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+    <div id="listaProfissoesMenu" class="grid grid-cols-2 gap-2 max-h-72 overflow-y-auto"></div>
+    <button onclick="verTodos()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Ver todos os profissionais</button>
+    <button onclick="location.href='/'" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-800 font-bold text-sm cursor-pointer">Voltar para início</button>
+  </div>
+</header>
+
+<main class="max-w-xl mx-auto px-4 py-4 w-full flex-grow space-y-3">
+  <button onclick="location.href='/'" class="w-full bg-white border border-slate-200 font-bold py-2.5 rounded-xl text-xs text-slate-800 cursor-pointer">← Voltar ao início</button>
+  <!-- BANNER LOJAS PARCEIRAS POR REGIÃO - só aparece se admin ligou -->
+  <div id="bannerLojasPerfil" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
+    <div class="bg-orange-500 text-white px-4 py-2 flex justify-between items-center"><p class="font-bold text-xs">🏪 Lojas parceiras perto de você</p><span class="text-xs bg-white/20 px-2 py-0.5 rounded">Ofertas da sua região</span></div>
+    <div id="bannerLojasPerfilConteudo" class="p-4 space-y-2"></div>
+  </div>
+  <!-- PERTO DE VOCÊ - no perfil do contratante também -->
+  <div id="secaoPertoPerfil" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+    <p class="font-bold text-sm">📍 Perto de você</p>
+    <p class="text-xs text-slate-600">Profissionais e lojas de material da mesma região deste contratante.</p>
+    <div id="listaPertoPerfil" class="space-y-2"></div>
+  </div>
+
+  <!-- RESULTADO DA BUSCA COM LUPA - contratantes -->
+  <div id="resultadoBusca" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+    <div class="flex justify-between items-center"><p class="font-bold text-sm">🔍 Resultado da busca</p><button onclick="fecharBusca()" class="text-xs bg-slate-100 px-2 py-1 rounded-lg font-semibold cursor-pointer">Fechar</button></div>
+    <div id="listaBusca" class="space-y-2"></div>
+  </div>
+
+  <!-- PERFIL DO CONTRATANTE -->
+  <div id="perfilBox" class="space-y-3">
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="relative h-32 bg-gradient-to-r from-emerald-700 to-emerald-500">
+        <img id="capa" class="hidden absolute inset-0 w-full h-full object-cover">
+      </div>
+      <div class="px-4 pb-4 space-y-2">
+        <img id="avatar" src="icon-192.png" class="w-24 h-24 -mt-10 rounded-full border-4 border-white bg-slate-200 object-cover relative">
+        <p id="nome" class="text-xl font-black text-slate-900">Carregando...</p>
+        <p id="tipoBadge" class="text-xs font-bold"><span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">Contratante</span></p>
+        <p id="cidade" class="text-xs text-slate-600"></p>
+        <p id="bio" class="text-sm text-slate-700 whitespace-pre-wrap"></p>
+        <div id="mediaGeral" class="text-xs text-slate-700"></div>
+        <!-- RESUMO DO CONTRATANTE -->
+        <div class="grid grid-cols-3 gap-2 text-center pt-1">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2"><p id="statPedidos" class="font-black text-base">-</p><p class="text-[11px] text-slate-600">Pedidos feitos</p></div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2"><p id="statAvaliacoesDadas" class="font-black text-base">-</p><p class="text-[11px] text-slate-600">Avaliações dadas</p></div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2"><p id="statMediaRecebida" class="font-black text-base">-</p><p class="text-[11px] text-slate-600">Nota recebida</p></div>
+        </div>
+        <div class="flex gap-2">
+          <a id="btnWhats" href="#" target="_blank" class="hidden flex-1 text-center bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm">WhatsApp</a>
+          <button onclick="compartilhar()" class="flex-1 bg-slate-100 font-bold py-3 rounded-xl text-sm cursor-pointer">Compartilhar perfil</button>
+        </div>
+        <button onclick="abrirModalOferta()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">📋 Oferecer serviço para este contratante</button>
+        <p id="avisoPerfil" class="text-xs text-amber-800"></p>
+        <p id="avisoTipo" class="text-xs text-amber-800"></p>
+      </div>
+    </div>
+
+    <!-- PEDIDOS QUE ESTE CONTRATANTE FEZ -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+      <p class="font-bold text-sm">📋 Pedidos que este contratante fez</p>
+      <p class="text-xs text-slate-600">Os pedidos que ele enviou para profissionais dentro do ZapGarantia.</p>
+      <div id="pedidosContratante" class="space-y-2"><p class="text-xs text-slate-600">Carregando pedidos...</p></div>
+    </div>
+
+    <!-- AVALIAÇÃO DESTE CONTRATANTE - só quem está logado avalia -->
+    <div id="avaliacaoBox" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+      <p class="font-bold text-sm">⭐ Avaliação deste contratante</p>
+      <p class="text-xs text-slate-600">Só quem está logado pode avaliar - tanto profissional quanto contratante. Quem não está logado não consegue enviar avaliação.</p>
+      <div id="avisoLoginAvaliacao" class="text-xs font-bold bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3">Verificando seu login...</div>
+      <div id="avaliacaoMedia" class="text-xs text-slate-700">Carregando avaliações...</div>
+      <div>
+        <p class="text-xs font-semibold mb-1">Sua avaliação:</p>
+        <div class="flex gap-1 items-center text-3xl">
+          <button onclick="selecionarNota(1)" id="estrela1" class="bg-transparent border-0 cursor-pointer">☆</button>
+          <button onclick="selecionarNota(2)" id="estrela2" class="bg-transparent border-0 cursor-pointer">☆</button>
+          <button onclick="selecionarNota(3)" id="estrela3" class="bg-transparent border-0 cursor-pointer">☆</button>
+          <button onclick="selecionarNota(4)" id="estrela4" class="bg-transparent border-0 cursor-pointer">☆</button>
+          <button onclick="selecionarNota(5)" id="estrela5" class="bg-transparent border-0 cursor-pointer">☆</button>
+          <span id="notaTexto" class="text-xs text-slate-700 ml-2"></span>
+        </div>
+      </div>
+      <input id="avalNome" placeholder="Seu nome" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+      <textarea id="avalComentario" rows="2" placeholder="Como foi a negociação com este contratante? (opcional)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+      <button id="btnEnviarAvaliacao" onclick="enviarAvaliacao()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Enviar avaliação</button>
+      <div id="avaliacaoLista" class="space-y-2"></div>
+    </div>
+
+    <!-- AVALIAÇÕES QUE ESTE CONTRATANTE DEU -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+      <p class="font-bold text-sm">⭐ Avaliações que este contratante deu</p>
+      <p class="text-xs text-slate-600">As avaliações que ele deixou para profissionais.</p>
+      <div id="avaliacoesDadas" class="space-y-2"><p class="text-xs text-slate-600">Carregando...</p></div>
+    </div>
+  </div>
+
+  <!-- LISTA POR PROFISSÃO / TODOS -->
+  <div id="listaProfissaoBox" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+    <p id="tituloLista" class="font-bold text-sm">Profissionais</p>
+    <div id="listaProfissionais" class="space-y-2"></div>
+  </div>
+
+  <!-- MODAL OFERECER SERVIÇO - vai direto para o painel do contratante -->
+  <div id="modalOferta" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-xl rounded-2xl p-4 space-y-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center"><p class="font-bold text-sm">📋 Oferecer serviço</p><button onclick="fecharModalOferta()" class="text-slate-500 font-bold px-2 cursor-pointer">×</button></div>
+      <p id="modalOfertaPara" class="text-xs text-slate-600"></p>
+      <input id="ofertaNome" placeholder="Seu nome" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+      <input id="ofertaWhats" placeholder="Seu WhatsApp (só números)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+      <input id="ofertaProfissao" placeholder="Sua profissão: Ex.: Eletricista" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+      <textarea id="ofertaNota" rows="3" placeholder="O que você oferece para este contratante? Ex.: Faço a troca do piso do banheiro, 6m², com garantia." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Foto do seu trabalho (opcional)</label>
+        <input id="ofertaFoto" type="file" accept="image/*" class="w-full text-xs">
+        <img id="ofertaFotoPreview" class="hidden w-full h-40 object-cover rounded-xl mt-2">
+      </div>
+      <button id="btnEnviarOferta" onclick="enviarOferta()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Enviar oferta para o contratante</button>
+      <p class="text-xs text-slate-600 text-center">Vai direto para o painel do contratante, dentro do ZapGarantia. Não vai para o WhatsApp.</p>
+    </div>
+  </div>
+</main>
+
+<footer class="text-center text-xs text-slate-500 py-4">ZapGarantia • Perfil do Contratante</footer>
+
+<script>
+const SUPABASE_URL = "https://gktfwlhvdnsezqcpjrpf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_haJ8eg8OciGN6cK8GGg3ig_bGOKUAud";
+const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sb-gktfwlhvdnsezqcpjrpf-auth-token' } });
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+let perfilAtual = null;
+let profissoes = [];
+let filtroProfissao = '';
+let notaSel = 0;
+
+function ehContratantePerfil(p){
+  if(!p) return false;
+  return p.user_type === 'client' || p.role === 'client' || p.account_type === 'client';
+}
+function estrelasHTML(m){
+  let s=''; for(let i=1;i<=5;i++){ s += m >= i ? '⭐' : (m >= i-0.5 ? '⭐' : '☆'); } return s;
+}
+function selecionarNota(n){
+  notaSel = n;
+  for(let i=1;i<=5;i++){ document.getElementById('estrela'+i).textContent = i <= n ? '⭐' : '☆'; }
+  document.getElementById('notaTexto').textContent = n + ' de 5 estrelas';
+}
+
+// ---------- MENU 3 PONTINHOS ----------
+function toggleMenu(e){ if(e) e.stopPropagation(); const m=document.getElementById('menu3'); m.classList.toggle('hidden'); if(!m.classList.contains('hidden')) carregarProfissoes(); }
+function fecharMenu(){ document.getElementById('menu3').classList.add('hidden'); }
+document.addEventListener('click', e => { const m=document.getElementById('menu3'); if(m && !m.classList.contains('hidden') && !m.contains(e.target)) m.classList.add('hidden'); });
+async function carregarProfissoes(){
+  try{
+    const { data } = await _supabase.from('professions').select('*').eq('active', true).order('name');
+    profissoes = data || [];
+    if(!profissoes.length) profissoes = [{name:'Eletricista',icon:'💡'},{name:'Encanador',icon:'🔧'},{name:'Pedreiro',icon:'🧱'},{name:'Mecânico',icon:'🔩'},{name:'Pintor',icon:'🎨'},{name:'Marceneiro',icon:'🪵'}];
+  }catch(e){ profissoes = [{name:'Eletricista',icon:'💡'},{name:'Encanador',icon:'🔧'},{name:'Pedreiro',icon:'🧱'},{name:'Mecânico',icon:'🔩'},{name:'Pintor',icon:'🎨'}]; }
+  renderProfissoes();
+}
+function filtrarProfissoes(){ filtroProfissao = document.getElementById('buscaProfissaoMenu').value || ''; renderProfissoes(); }
+function renderProfissoes(){
+  const box=document.getElementById('listaProfissoesMenu'); if(!box) return;
+  const q=(filtroProfissao||'').toLowerCase();
+  const lista=profissoes.filter(p=>!q || (p.name||'').toLowerCase().includes(q));
+  box.innerHTML = lista.length ? lista.map(p=>'<button onclick="abrirProfissao(\''+esc(p.name)+'\')" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left cursor-pointer"><span class="text-xl block">'+esc(p.icon||'🔧')+'</span><span class="font-bold text-sm block mt-1">'+esc(p.name)+'</span><span class="text-xs text-blue-700 font-semibold">Ver profissionais →</span></button>').join('') : '<p class="text-xs text-slate-600 col-span-2 text-center py-3">Nenhuma profissão.</p>';
+}
+function abrirProfissao(nome){
+  fecharMenu();
+  document.getElementById('perfilBox').classList.add('hidden');
+  document.getElementById('resultadoBusca').classList.add('hidden');
+  const box=document.getElementById('listaProfissaoBox'); box.classList.remove('hidden');
+  document.getElementById('tituloLista').textContent = nome + ' - Profissionais';
+  carregarListaProfissionais(nome);
+}
+async function verTodos(){
+  fecharMenu();
+  document.getElementById('perfilBox').classList.add('hidden');
+  document.getElementById('resultadoBusca').classList.add('hidden');
+  const box=document.getElementById('listaProfissaoBox'); box.classList.remove('hidden');
+  document.getElementById('tituloLista').textContent = 'Todos os profissionais';
+  carregarListaProfissionais(null);
+}
+async function carregarListaProfissionais(profissao){
+  const el=document.getElementById('listaProfissionais'); el.innerHTML='<p class="text-xs text-slate-600">Carregando...</p>';
+  let q = _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profile_public', true).order('full_name').limit(50);
+  if(profissao) q = q.eq('profession', profissao);
+  const { data } = await q;
+  const lista=(data||[]).filter(u=>!u.profile_hidden);
+  if(!lista.length){ el.innerHTML='<p class="text-xs text-slate-600 text-center py-4">Nenhum profissional encontrado.</p>'; return; }
+  el.innerHTML = lista.map(u=>'<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="'+esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png')+'" class="w-14 h-14 rounded-full object-cover bg-white"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">'+esc(u.full_name||'Profissional')+'</p><p class="text-xs text-slate-600">'+esc(u.city||'')+' • '+esc(u.profession||'Profissional')+'</p><p class="text-xs text-slate-700 line-clamp-2">'+esc(u.bio||'')+'</p></div><a href="/perfil.html?u='+encodeURIComponent(u.id)+'" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a></div>').join('');
+}
+
+// ---------- BUSCA COM LUPA - CONTRATANTES ----------
+async function buscarContratantes(){
+  const q=(document.getElementById('buscaTopo').value||'').trim();
+  const aviso=document.getElementById('avisoBusca');
+  if(q.length < 2){ if(aviso) aviso.classList.remove('hidden'); return; }
+  if(aviso) aviso.classList.add('hidden');
+  const box=document.getElementById('resultadoBusca'); box.classList.remove('hidden');
+  document.getElementById('listaBusca').innerHTML='<p class="text-xs text-slate-600">Buscando...</p>';
+  const { data } = await _supabase.from('profiles').select('*').order('full_name').limit(100);
+  const lista=(data||[]).filter(u=>ehContratantePerfil(u) && !u.profile_hidden).filter(u=>{
+    const hay=((u.full_name||'')+' '+(u.city||'')+' '+(u.bio||'')).toLowerCase();
+    return q.toLowerCase().split(' ').every(w=>hay.includes(w));
+  });
+  document.getElementById('listaBusca').innerHTML = lista.length ? lista.map(u=>'<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="'+esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png')+'" class="w-12 h-12 rounded-full object-cover bg-white"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">'+esc(u.full_name||'Contratante')+'</p><p class="text-xs text-slate-600">Contratante • '+esc(u.city||'')+'</p></div><a href="/perfil-contratante.html?u='+encodeURIComponent(u.id)+'" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a></div>').join('') : '<p class="text-xs text-slate-600">Nenhum contratante encontrado para "'+esc(q)+ '". Tente só o nome ou só a cidade.</p>';
+}
+function fecharBusca(){ document.getElementById('resultadoBusca').classList.add('hidden'); }
+function compartilhar(){
+  const url=location.href;
+  if(navigator.share) navigator.share({title:document.title, url}).catch(()=>{});
+  else if(navigator.clipboard) { navigator.clipboard.writeText(url); alert('Link copiado!'); }
+}
+
+// ---------- CARREGAR PERFIL DO CONTRATANTE ----------
+async function carregarPerfil(){
+  const u = new URLSearchParams(location.search).get('u');
+  if(!u){
+    document.getElementById('nome').textContent='Encontre um contratante';
+    document.getElementById('bio').textContent='Use a busca com a lupa no topo para achar um contratante por nome ou cidade.';
+    document.getElementById('avisoPerfil').textContent='Sem link de perfil. Use a busca acima.';
+    document.getElementById('avaliacaoBox').style.display='none';
+    document.getElementById('pedidosContratante').innerHTML='<p class="text-xs text-slate-600">Use a busca ou o menu para encontrar contratantes.</p>';
+    document.getElementById('avaliacoesDadas').innerHTML='<p class="text-xs text-slate-600">Use a busca acima.</p>';
+    carregarProfissoes();
+    verificarLoginAvaliacao();
+    const buscaAntiga = new URLSearchParams(location.search).get('busca');
+    if (buscaAntiga) { const inp = document.getElementById('buscaTopo'); if (inp) inp.value = buscaAntiga; setTimeout(() => { buscarContratantes(); }, 300); }
+    return;
+  }
+  let perfil=null;
+  let { data } = await _supabase.from('profiles').select('*').eq('id', u).maybeSingle();
+  if(!data) { const r2 = await _supabase.from('profiles').select('*').eq('profile_slug', u).maybeSingle(); data = r2.data; }
+  if(!data) { const r3 = await _supabase.from('profiles').select('*').eq('ref_code', u).maybeSingle(); data = r3.data; }
+  if(!data){
+    document.getElementById('nome').textContent='Perfil não encontrado';
+    document.getElementById('bio').textContent='Esse link pode estar desligado ou o perfil pode estar oculto. Use a busca com a lupa para encontrar outro contratante.';
+    document.getElementById('avaliacaoBox').style.display='none';
+    document.getElementById('pedidosContratante').innerHTML='';
+    document.getElementById('avaliacoesDadas').innerHTML='';
+    return;
+  }
+  perfilAtual = data;
+  document.title = (data.full_name||'Contratante') + ' - Perfil do Contratante - ZapGarantia';
+  document.getElementById('nome').textContent = data.full_name || 'Contratante';
+  document.getElementById('cidade').textContent = data.city || '';
+  document.getElementById('bio').textContent = data.bio || '';
+  const av=document.getElementById('avatar'); if(/^https:\/\//i.test(data.avatar_url||'')) av.src=data.avatar_url;
+  const cv=document.getElementById('capa'); if(/^https:\/\//i.test(data.cover_url||'')){ cv.src=data.cover_url; cv.classList.remove('hidden'); }
+  if(data.show_whatsapp !== false && data.whatsapp){
+    const w=document.getElementById('btnWhats'); w.classList.remove('hidden'); w.href='https://wa.me/55'+String(data.whatsapp).replace(/\D/g,'');
+  }
+  if(data.profile_public !== true) document.getElementById('avisoPerfil').textContent='Este perfil está desligado pelo contratante.';
+  if(!ehContratantePerfil(data)){
+    document.getElementById('avisoTipo').innerHTML='Este perfil é de <b>Profissional</b>, não de Contratante. <a href="/perfil.html?u='+encodeURIComponent(data.id)+'" class="underline text-blue-700 font-bold">Ver perfil de profissional →</a>';
+  }
+  carregarPedidosContratante(data);
+  carregarAvaliacoes(data.id);
+  carregarAvaliacoesDadas(data.full_name || '');
+  verificarLoginAvaliacao();
+  carregarProfissoes();
+  setTimeout(carregarBannerLojasPerfil, 600);
+}
+
+// ---------- PEDIDOS QUE ESTE CONTRATANTE FEZ ----------
+async function carregarPedidosContratante(perfil){
+  const box=document.getElementById('pedidosContratante');
+  try{
+    let lista = null;
+    // Tenta pelas colunas que existem: client_id, requester_id, client_email, client_name - a primeira que der certo vale
+    const tentativas = [
+      () => _supabase.from('quote_requests').select('*').eq('client_id', perfil.id).order('created_at',{ascending:false}).limit(20),
+      () => _supabase.from('quote_requests').select('*').eq('requester_id', perfil.id).order('created_at',{ascending:false}).limit(20),
+      () => _supabase.from('quote_requests').select('*').eq('client_email', perfil.email || '').order('created_at',{ascending:false}).limit(20),
+      () => _supabase.from('quote_requests').select('*').eq('client_name', perfil.full_name || '').order('created_at',{ascending:false}).limit(20),
+    ];
+    for(const fn of tentativas){
+      try{ const r = await fn(); if(!r.error && r.data){ lista = r.data; break; } }catch(e){}
+    }
+    lista = lista || [];
+    document.getElementById('statPedidos').textContent = lista.length;
+    if(!lista.length){ box.innerHTML='<p class="text-xs text-slate-600">Nenhum pedido feito ainda.</p>'; return; }
+    box.innerHTML = lista.map(p=>'<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"><div class="flex justify-between gap-2"><span class="font-bold text-sm">'+esc(p.professional_name || p.post_title || 'Profissional')+'</span><span class="text-slate-500">'+(p.created_at ? new Date(p.created_at).toLocaleDateString('pt-BR') : '')+'</span></div><p class="text-slate-700">'+esc(p.note || p.message || p.description || '')+'</p><p class="text-slate-600">Status: <b>'+esc(p.status || 'Pendente')+'</b></p>'+(p.photo_url ? '<img src="'+esc(p.photo_url)+'" class="w-full h-32 object-cover rounded-lg">' : '')+'</div>').join('');
+  }catch(e){ box.innerHTML='<p class="text-xs text-slate-600">Não foi possível carregar os pedidos.</p>'; }
+}
+
+// ---------- AVALIAÇÃO DESTE CONTRATANTE ----------
+async function carregarAvaliacoes(contratanteId){
+  const mediaEl=document.getElementById('avaliacaoMedia');
+  const listEl=document.getElementById('avaliacaoLista');
+  try{
+    const { data, error } = await _supabase.from('professional_reviews').select('*').eq('professional_id', contratanteId).order('created_at',{ascending:false});
+    if(error) throw error;
+    const lista=data||[];
+    if(!lista.length){ mediaEl.innerHTML='Ainda não tem avaliação. Seja o primeiro a avaliar!'; document.getElementById('statMediaRecebida').textContent='-'; }
+    else{
+      const media=lista.reduce((a,b)=>a+(b.rating||0),0)/lista.length;
+      mediaEl.innerHTML='<span style="font-size:20px;">'+estrelasHTML(media)+'</span> <b>'+media.toFixed(1)+' de 5</b> • '+lista.length+' avaliação(ões)';
+      document.getElementById('statMediaRecebida').textContent=media.toFixed(1);
+    }
+    listEl.innerHTML=lista.map(r=>'<div class="border-t border-slate-100 pt-2"><p class="text-xs"><b>'+esc(r.client_name||'Cliente')+'</b> <span>'+estrelasHTML(r.rating||0)+'</span> <span class="text-slate-500">'+(r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '')+'</span></p>'+(r.comment ? '<p class="text-xs text-slate-700 mt-1">'+esc(r.comment)+'</p>' : '')+'</div>').join('');
+  }catch(e){ mediaEl.textContent='Não foi possível carregar as avaliações.'; }
+}
+async function verificarLoginAvaliacao(){
+  const aviso = document.getElementById('avisoLoginAvaliacao');
+  const btn = document.getElementById('btnEnviarAvaliacao');
+  try{
+    const { data: { user } } = await _supabase.auth.getUser();
+    if(user){
+      aviso.innerHTML = '✅ Você está logado. Você pode avaliar este contratante.';
+      aviso.className = 'text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl p-3';
+      if(btn){ btn.disabled = false; btn.textContent = 'Enviar avaliação'; btn.className = 'w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer'; }
+      return true;
+    } else {
+      aviso.innerHTML = '🔒 Você precisa estar logado para avaliar. <a href="/" class="underline text-blue-700">Toque aqui para entrar</a> com sua conta de profissional ou de contratante. Sem login, o botão não envia.';
+      aviso.className = 'text-xs font-bold bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3';
+      if(btn){ btn.disabled = true; btn.textContent = 'Faça login para avaliar'; btn.className = 'w-full bg-slate-300 text-slate-600 font-bold py-3 rounded-xl text-sm cursor-not-allowed'; }
+      return false;
+    }
+  }catch(e){ aviso.textContent = 'Faça login para avaliar.'; return false; }
+}
+async function enviarAvaliacao(){
+  const { data: { user } } = await _supabase.auth.getUser();
+  if(!user){ alert('Você precisa estar logado para avaliar. Entre com sua conta de profissional ou de contratante e tente de novo.'); window.location.href = '/'; return; }
+  if(!perfilAtual){ alert('Abra o perfil de um contratante para avaliar.'); return; }
+  if(!notaSel){ alert('Escolha de 1 a 5 estrelas.'); return; }
+  const nome=(document.getElementById('avalNome').value||'').trim();
+  if(!nome){ alert('Digite seu nome.'); return; }
+  const comentario=(document.getElementById('avalComentario').value||'').trim();
+  const { error } = await _supabase.from('professional_reviews').insert([{ professional_id: perfilAtual.id, client_name: nome, rating: notaSel, comment: comentario || null }]);
+  if(error){ alert('Não foi possível enviar: '+error.message); return; }
+  alert('Obrigado! Sua avaliação foi enviada.');
+  notaSel=0; for(let i=1;i<=5;i++) document.getElementById('estrela'+i).textContent='☆';
+  document.getElementById('notaTexto').textContent=''; document.getElementById('avalComentario').value='';
+  carregarAvaliacoes(perfilAtual.id);
+}
+
+// ---------- AVALIAÇÕES QUE ESTE CONTRATANTE DEU ----------
+async function carregarAvaliacoesDadas(nomeContratante){
+  const box=document.getElementById('avaliacoesDadas');
+  if(!nomeContratante){ box.innerHTML='<p class="text-xs text-slate-600">Sem nome para buscar.</p>'; return; }
+  try{
+    const { data, error } = await _supabase.from('professional_reviews').select('*').eq('client_name', nomeContratante).order('created_at',{ascending:false}).limit(20);
+    if(error) throw error;
+    const lista=data||[];
+    document.getElementById('statAvaliacoesDadas').textContent = lista.length;
+    if(!lista.length){ box.innerHTML='<p class="text-xs text-slate-600">Este contratante ainda não avaliou ninguém.</p>'; return; }
+    // Resolve o nome do profissional avaliado
+    let nomesPorId = {};
+    try{
+      const ids = [...new Set(lista.map(r=>r.professional_id).filter(Boolean))];
+      if(ids.length){
+        const { data: profs } = await _supabase.from('profiles').select('id, full_name').in('id', ids);
+        (profs||[]).forEach(p=>{ nomesPorId[p.id]=p.full_name; });
+      }
+    }catch(e){}
+    box.innerHTML = lista.map(r=>'<div class="border-t border-slate-100 pt-2"><p class="text-xs"><b>Para: '+esc(nomesPorId[r.professional_id] || 'Profissional')+'</b> <span>'+estrelasHTML(r.rating||0)+'</span> <span class="text-slate-500">'+(r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '')+'</span></p>'+(r.comment ? '<p class="text-xs text-slate-700 mt-1">'+esc(r.comment)+'</p>' : '')+'</div>').join('');
+  }catch(e){ box.innerHTML='<p class="text-xs text-slate-600">Não foi possível carregar as avaliações que ele deu.</p>'; }
+}
+
+// ---------- OFERECER SERVIÇO PARA ESTE CONTRATANTE ----------
+function abrirModalOferta(){
+  if(!perfilAtual){ alert('Abra o perfil de um contratante primeiro.'); return; }
+  document.getElementById('modalOfertaPara').textContent = 'Para: ' + (perfilAtual.full_name || 'Contratante');
+  document.getElementById('modalOferta').classList.remove('hidden');
+  // Pré-preenche com quem está logado, se for profissional
+  _supabase.auth.getUser().then(async ({ data: { user } }) => {
+    if(!user) return;
+    try{
+      const { data: prof } = await _supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      if(prof){
+        if(!document.getElementById('ofertaNome').value) document.getElementById('ofertaNome').value = prof.full_name || '';
+        if(!document.getElementById('ofertaWhats').value) document.getElementById('ofertaWhats').value = prof.whatsapp || '';
+        if(!document.getElementById('ofertaProfissao').value) document.getElementById('ofertaProfissao').value = prof.profession || '';
+      }
+    }catch(e){}
+  });
+  document.getElementById('ofertaNome').focus();
+}
+function fecharModalOferta(){ document.getElementById('modalOferta').classList.add('hidden'); }
+document.getElementById('ofertaFoto').addEventListener('change', function(){
+  const f = this.files && this.files[0]; if(!f) return;
+  const r = new FileReader(); r.onload = e => { const img = document.getElementById('ofertaFotoPreview'); img.src = e.target.result; img.classList.remove('hidden'); }; r.readAsDataURL(f);
+});
+async function enviarOferta(){
+  if(!perfilAtual){ alert('Abra o perfil de um contratante.'); return; }
+  const { data: { user } } = await _supabase.auth.getUser();
+  if(!user){ alert('Você precisa estar logado como profissional para oferecer serviço. Entre e tente de novo.'); window.location.href = '/'; return; }
+  const nome = (document.getElementById('ofertaNome').value||'').trim();
+  const whats = (document.getElementById('ofertaWhats').value||'').trim();
+  const profissao = (document.getElementById('ofertaProfissao').value||'').trim();
+  const nota = (document.getElementById('ofertaNota').value||'').trim();
+  if(!nome){ alert('Digite seu nome.'); return; }
+  if(!nota){ alert('Escreva o que você oferece para este contratante.'); return; }
+  const btn = document.getElementById('btnEnviarOferta'); btn.disabled = true; btn.textContent = 'Enviando...';
+  let fotoBase64 = null;
+  const f = document.getElementById('ofertaFoto').files && document.getElementById('ofertaFoto').files[0];
+  if(f){
+    try{
+      const bmp = await createImageBitmap(f);
+      const max = 900; const sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas'); c.width = bmp.width * sc; c.height = bmp.height * sc;
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      fotoBase64 = c.toDataURL('image/jpeg', 0.75);
+    }catch(e){ fotoBase64 = null; }
+  }
+  // 1ª tentativa: completa - aparece no painel do contratante (client_id) E no painel do profissional (professional_id)
+  let payload = {
+    professional_id: user.id,
+    professional_name: nome,
+    professional_profession: profissao || null,
+    client_id: perfilAtual.id,
+    client_email: perfilAtual.email || null,
+    client_name: perfilAtual.full_name || '',
+    client_whatsapp: perfilAtual.whatsapp || null,
+    requester_id: user.id,
+    note: (profissao ? '['+profissao+'] ' : '') + nota + (whats ? ' | Whats do profissional: ' + whats : ''),
+    photo_url: fotoBase64,
+    status: 'novo'
+  };
+  let { error } = await _supabase.from('quote_requests').insert([payload]);
+  if(error){
+    // 2ª tentativa: mínima, igual ao Pedir orçamento do perfil do profissional
+    const { error: e2 } = await _supabase.from('quote_requests').insert([{
+      professional_id: user.id,
+      client_name: perfilAtual.full_name || '',
+      client_whatsapp: perfilAtual.whatsapp || null,
+      note: (profissao ? '['+profissao+'] ' : '') + nota + (whats ? ' | Whats do profissional: ' + whats : ''),
+      photo_url: fotoBase64,
+      requester_id: user.id,
+      status: 'novo'
+    }]);
+    if(e2){ btn.disabled = false; btn.textContent = 'Enviar oferta para o contratante'; alert('Não foi possível enviar: ' + e2.message); return; }
+  }
+  btn.disabled = false; btn.textContent = 'Enviar oferta para o contratante';
+  alert('Oferta enviada para ' + perfilAtual.full_name + '! Ele vai ver no painel dele dentro do ZapGarantia.');
+  fecharModalOferta();
+  document.getElementById('ofertaNota').value = ''; document.getElementById('ofertaFoto').value = ''; document.getElementById('ofertaFotoPreview').classList.add('hidden');
+}
+
+// ---------- BANNER LOJAS + PERTO NO PERFIL DO CONTRATANTE ----------
+async function carregarBannerLojasPerfil(){
+  try{
+    const { data: cfg } = await _supabase.from('admin_config').select('*');
+    let bannerOn = true, locOn = true;
+    (cfg||[]).forEach(r => { if(r.key === 'banner_enabled') bannerOn = r.value === 'true' || r.value === true; if(r.key === 'location_enabled') locOn = r.value === 'true' || r.value === true; });
+    if(!bannerOn && !locOn) return;
+    const cidadePerfil = (perfilAtual && perfilAtual.city) ? perfilAtual.city.toLowerCase() : '';
+    if(bannerOn){
+      const { data } = await _supabase.from('partner_stores').select('*').eq('active', true).order('created_at', { ascending: false }).limit(5);
+      let lista = data || [];
+      if(cidadePerfil){ const fl = lista.filter(l => (l.city||'').toLowerCase().includes(cidadePerfil.split('-')[0].trim()) || cidadePerfil.includes((l.city||'').toLowerCase().split('-')[0].trim())); if(fl.length) lista = fl; }
+      if(lista.length){
+        const box = document.getElementById('bannerLojasPerfil'); box.classList.remove('hidden');
+        document.getElementById('bannerLojasPerfilConteudo').innerHTML = lista.map(l => '<div class="border border-orange-200 bg-orange-50 rounded-xl p-3 flex gap-3 items-center">' + (l.banner_image ? '<img src="' + esc(l.banner_image) + '" class="w-16 h-16 object-cover rounded-lg bg-white">' : '<span class="text-3xl">🏪</span>') + '<div class="flex-1 min-w-0"><p class="font-bold text-sm">' + esc(l.name) + '</p><p class="text-xs text-slate-700">' + esc(l.banner_text || 'Material de construção perto de você') + '</p><p class="text-xs text-slate-600">' + esc(l.city||'') + '</p></div>' + (l.whatsapp ? '<a href="https://wa.me/55' + esc(String(l.whatsapp).replace(/\D/g,'')) + '" target="_blank" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">WhatsApp</a>' : '') + '</div>').join('');
+      }
+    }
+    if(locOn && cidadePerfil){
+      const { data: profs } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profile_public', true).order('full_name').limit(20);
+      let listaP = (profs||[]).filter(u => !u.profile_hidden && u.id !== (perfilAtual ? perfilAtual.id : ''));
+      listaP = listaP.filter(u => (u.city||'').toLowerCase().includes(cidadePerfil.split('-')[0].trim()));
+      if(listaP.length){
+        document.getElementById('secaoPertoPerfil').classList.remove('hidden');
+        document.getElementById('listaPertoPerfil').innerHTML = listaP.slice(0,5).map(u => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="'+esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png')+'" class="w-12 h-12 rounded-full object-cover bg-white"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">'+esc(u.full_name||'Profissional')+'</p><p class="text-xs text-slate-600">'+esc(u.profession||'')+' • '+esc(u.city||'')+'</p></div><a href="/perfil.html?u='+encodeURIComponent(u.id)+'" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a></div>').join('');
+      }
+    }
+  }catch(e){}
+}
+
+carregarPerfil();
+_supabase.auth.onAuthStateChange(() => { verificarLoginAvaliacao(); });
+</script>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body>
+</html>
