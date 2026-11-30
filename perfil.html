@@ -97,6 +97,26 @@
         <p id="cidade" class="text-xs text-slate-600"></p>
         <p id="bio" class="text-sm text-slate-700 whitespace-pre-wrap"></p>
         <div id="mediaGeral" class="text-xs text-slate-700"></div>
+        <!-- SÓ ACRESCENTADO: Seguir + Mensagem + contagens - não tira nada, fica abaixo da descrição -->
+        <div class="grid grid-cols-3 gap-2 text-center pt-1">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2"><p id="seguidoresCount" class="font-black text-base">0</p><p class="text-[11px] text-slate-600">Seguidores</p></div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2"><p id="mensagensCount" class="font-black text-base">0</p><p class="text-[11px] text-slate-600">Mensagens</p></div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2"><p id="compartilhamentosCount" class="font-black text-base">0</p><p class="text-[11px] text-slate-600">Compartilhamentos</p></div>
+        </div>
+        <div class="flex gap-2">
+          <button id="btnSeguir" onclick="alternarSeguir()" class="flex-1 bg-blue-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">+ Seguir</button>
+          <button id="btnMensagem" onclick="abrirModalMensagem()" class="flex-1 bg-white border-2 border-blue-600 text-blue-700 font-bold py-3 rounded-xl text-sm cursor-pointer">💬 Mensagem</button>
+        </div>
+        <!-- SÓ ACRESCENTADO: modal de mensagem - não tira nenhum modal que já existia -->
+        <div id="modalMensagem" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-3">
+          <div class="bg-white w-full max-w-xl rounded-2xl p-4 space-y-3">
+            <p class="font-bold text-sm">💬 Enviar mensagem para <span id="msgParaNome">este perfil</span></p>
+            <input id="msgNome" placeholder="Seu nome" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+            <textarea id="msgTexto" rows="3" placeholder="Escreva sua mensagem..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+            <button onclick="enviarMensagem()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Enviar mensagem</button>
+            <button onclick="fecharModalMensagem()" class="w-full bg-slate-100 font-bold py-3 rounded-xl text-sm cursor-pointer">Fechar</button>
+          </div>
+        </div>
         <div class="flex gap-2">
           <a id="btnWhats" href="#" target="_blank" class="hidden flex-1 text-center bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm">WhatsApp</a>
           <button onclick="compartilhar()" class="flex-1 bg-slate-100 font-bold py-3 rounded-xl text-sm cursor-pointer">Compartilhar perfil</button>
@@ -260,10 +280,78 @@ async function buscarProfissionais(){
 }
 function fecharBusca(){ document.getElementById('resultadoBusca').classList.add('hidden'); }
 function compartilhar(){
+  // SÓ ACRESCENTADO: conta 1 compartilhamento, sem mudar o que o botão já fazia
+  try{ registrarCompartilhamento(); }catch(e){}
   const url=location.href;
   if(navigator.share) navigator.share({title:document.title, url}).catch(()=>{});
   else if(navigator.clipboard) { navigator.clipboard.writeText(url); alert('Link copiado!'); }
 }
+
+  // ---------- SÓ ACRESCENTADO: SEGUIR + MENSAGEM + CONTAGENS ----------
+  async function carregarContagensPerfil(){
+    if(!perfilAtual) return;
+    try{
+      const { data } = await _supabase.rpc('zg_contagens_perfil', { p_id: perfilAtual.id });
+      if(data && data.length){
+        const c = data[0];
+        const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = String(v ?? 0); };
+        set('seguidoresCount', c.seguidores); set('mensagensCount', c.mensagens); set('compartilhamentosCount', c.compartilhamentos);
+      } else throw new Error('sem rpc');
+    }catch(e){
+      try{
+        const s = await _supabase.from('zg_seguidores').select('id', { count: 'exact', head: true }).eq('following_id', perfilAtual.id);
+        const m = await _supabase.from('zg_mensagens').select('id', { count: 'exact', head: true }).eq('to_user_id', perfilAtual.id);
+        const comp = await _supabase.from('zg_compartilhamentos').select('id', { count: 'exact', head: true }).eq('profile_id', perfilAtual.id);
+        const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = String(v ?? 0); };
+        set('seguidoresCount', s.count || 0); set('mensagensCount', m.count || 0); set('compartilhamentosCount', comp.count || 0);
+      }catch(e2){}
+    }
+    try{
+      const { data: { user } } = await _supabase.auth.getUser();
+      const btn = document.getElementById('btnSeguir'); if(!btn) return;
+      if(!user){ btn.textContent = '+ Seguir'; return; }
+      if(user.id === perfilAtual.id){ btn.textContent = 'Seu perfil'; btn.disabled = true; return; }
+      const { data: ja } = await _supabase.from('zg_seguidores').select('id').eq('follower_id', user.id).eq('following_id', perfilAtual.id).maybeSingle();
+      btn.textContent = ja ? '✓ Seguindo' : '+ Seguir';
+    }catch(e){}
+  }
+  async function alternarSeguir(){
+    if(!perfilAtual) return;
+    const { data: { user } } = await _supabase.auth.getUser();
+    if(!user){ alert('Faça login para seguir este perfil.'); return; }
+    if(user.id === perfilAtual.id){ alert('Esse é o seu próprio perfil.'); return; }
+    const { data: ja } = await _supabase.from('zg_seguidores').select('id').eq('follower_id', user.id).eq('following_id', perfilAtual.id).maybeSingle();
+    if(ja){ await _supabase.from('zg_seguidores').delete().eq('id', ja.id); }
+    else { const { error } = await _supabase.from('zg_seguidores').insert([{ follower_id: user.id, following_id: perfilAtual.id }]); if(error){ alert('Não consegui seguir agora. Rode o SQL zapgarantia-seguir-mensagem-compartilhar.sql no Supabase e tente de novo.'); return; } }
+    carregarContagensPerfil();
+  }
+  function abrirModalMensagem(){
+    if(!perfilAtual) return;
+    const nomeEl = document.getElementById('msgParaNome'); if(nomeEl) nomeEl.textContent = perfilAtual.full_name || 'este perfil';
+    document.getElementById('modalMensagem').classList.remove('hidden');
+  }
+  function fecharModalMensagem(){ document.getElementById('modalMensagem').classList.add('hidden'); }
+  async function enviarMensagem(){
+    if(!perfilAtual) return;
+    const texto = (document.getElementById('msgTexto').value || '').trim();
+    if(!texto){ alert('Escreva sua mensagem.'); return; }
+    let nome = (document.getElementById('msgNome').value || '').trim();
+    let fromId = null;
+    try{
+      const { data: { user } } = await _supabase.auth.getUser();
+      if(user){ fromId = user.id; if(!nome) nome = user.user_metadata?.full_name || ''; }
+    }catch(e){}
+    const { error } = await _supabase.from('zg_mensagens').insert([{ to_user_id: perfilAtual.id, from_user_id: fromId, from_name: nome || 'Visitante', message: texto }]);
+    if(error){ alert('Não consegui enviar agora. Rode o SQL zapgarantia-seguir-mensagem-compartilhar.sql no Supabase e tente de novo.'); return; }
+    document.getElementById('msgTexto').value = '';
+    fecharModalMensagem();
+    alert('Mensagem enviada!');
+    carregarContagensPerfil();
+    try{ if(perfilAtual.whatsapp) window.open('https://wa.me/55' + String(perfilAtual.whatsapp).replace(/\D/g,'') + '?text=' + encodeURIComponent('Olá ' + (perfilAtual.full_name||'') + ', vi seu perfil no ZapGarantia: ' + texto + (nome ? ' - ' + nome : '')), '_blank'); }catch(e){}
+  }
+  async function registrarCompartilhamento(){
+    try{ if(!perfilAtual) return; await _supabase.from('zg_compartilhamentos').insert([{ profile_id: perfilAtual.id }]); carregarContagensPerfil(); }catch(e){}
+  }
 
 // ---------- CARREGAR PERFIL PÚBLICO ----------
 async function carregarPerfil(){
@@ -320,7 +408,7 @@ async function carregarPerfil(){
   carregarAvaliacoes(data.id);
   verificarLoginAvaliacao();
   carregarProfissoes();
-  setTimeout(carregarBannerLojasPerfil, 600);
+  setTimeout(carregarBannerLojasPerfil, 600);   carregarContagensPerfil();
 }
 async function carregarServicos(userId){
   const box=document.getElementById('servicos');
