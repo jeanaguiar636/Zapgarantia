@@ -509,7 +509,7 @@ function abrirModalOrcamentoIndice(idx){
   const p = servicosAtuais[idx] || {};
   orcamentoPostId = p.id || '';
   orcamentoPostTitulo = p.title || '';
-  document.getElementById('modalOrcamentoPara').textContent = 'Para: ' + (perfilAtual ? perfilAtual.full_name + (orcamentoPostTitulo ? ' - ' + orcamentoPostTitulo : '') : 'Profissional');
+  document.getElementById('modalOrcamentoPara').textContent = 'Para: ' + (perfilAtual ? perfilAtual.full_name : 'Profissional');
   document.getElementById('modalOrcamento').classList.remove('hidden');
   document.getElementById('orcNome').focus();
 }
