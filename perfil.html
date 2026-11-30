@@ -84,19 +84,6 @@
     <div class="topo-loja"><span>🏪 Loja perto</span><button onclick="fecharBannerLojaFlutuante()" aria-label="Fechar banner da loja">×</button></div>
     <div id="bannerLojasPerfilConteudo" class="corpo-loja"></div>
   </div>
-  <!-- PERTO DE VOCÊ - no perfil público também -->
-  <div id="secaoPertoPerfil" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-    <p class="font-bold text-sm">📍 Perto de você</p>
-    <p class="text-xs text-slate-600">Profissionais e lojas de material da mesma região deste perfil.</p>
-    <div id="listaPertoPerfil" class="space-y-2"></div>
-  </div>
-
-  <!-- RESULTADO DA BUSCA COM LUPA -->
-  <div id="resultadoBusca" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-    <div class="flex justify-between items-center"><p class="font-bold text-sm">🔍 Resultado da busca</p><button onclick="fecharBusca()" class="text-xs bg-slate-100 px-2 py-1 rounded-lg font-semibold cursor-pointer">Fechar</button></div>
-    <div id="listaBusca" class="space-y-2"></div>
-  </div>
-
   <!-- PERFIL PÚBLICO -->
   <div id="perfilBox" class="space-y-3">
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -146,6 +133,19 @@
       <button id="btnEnviarAvaliacao" onclick="enviarAvaliacao()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Enviar avaliação</button>
       <div id="avaliacaoLista" class="space-y-2"></div>
     </div>
+  </div>
+
+  <!-- RESULTADO DA BUSCA COM LUPA -->
+  <div id="resultadoBusca" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+    <div class="flex justify-between items-center"><p class="font-bold text-sm">🔍 Resultado da busca</p><button onclick="fecharBusca()" class="text-xs bg-slate-100 px-2 py-1 rounded-lg font-semibold cursor-pointer">Fechar</button></div>
+    <div id="listaBusca" class="space-y-2"></div>
+  </div>
+
+  <!-- PERTO DE VOCÊ - no perfil público também -->
+  <div id="secaoPertoPerfil" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+    <p class="font-bold text-sm">📍 Perto de você</p>
+    <p class="text-xs text-slate-600">Profissionais e lojas de material da mesma região deste perfil.</p>
+    <div id="listaPertoPerfil" class="space-y-2"></div>
   </div>
 
   <!-- LISTA POR PROFISSÃO / TODOS -->
@@ -304,6 +304,10 @@ async function carregarPerfil(){
   document.title = (data.full_name||'Perfil') + ' - ZapGarantia';
   document.getElementById('nome').textContent = data.full_name || 'Profissional';
   document.getElementById('profissaoBadge').innerHTML = data.profession ? '<span class="bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full">'+esc(data.profession)+'</span>' : '';
+  // SÓ ACRESCENTADO: se for loja, a etiqueta vira Loja laranja - não tira nada
+  if(data.user_type === 'store' || data.role === 'store' || data.account_type === 'store' || (data.profession||'').toLowerCase().includes('loja')){
+    document.getElementById('profissaoBadge').innerHTML = '<span class="bg-orange-100 text-orange-800 px-2.5 py-1 rounded-full">🏪 Loja</span>';
+  }
   document.getElementById('cidade').textContent = data.city || '';
   document.getElementById('bio').textContent = data.bio || '';
   const av=document.getElementById('avatar'); if(/^https:\/\//i.test(data.avatar_url||'')) av.src=data.avatar_url;
@@ -340,7 +344,7 @@ async function carregarServicos(userId){
         else embed='<video src="'+esc(video)+'" controls class="w-full rounded-lg"></video>';
         videoHtml='<div class="mt-2">'+embed+'</div>';
       }
-      return '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"><p class="font-bold text-sm">'+esc(p.title||'Serviço')+'</p><p class="text-slate-700">'+esc(p.description||'')+'</p>'+(imgs.length ? '<div class="grid grid-cols-2 gap-1">'+imgs.map(im=>'<img src="'+esc(im)+'" class="w-full h-24 object-cover rounded-lg">').join('')+'</div>' : '')+videoHtml+(p.signed ? '<p class="text-emerald-700 font-bold">✓ Assinado pelo cliente</p>' : '')+'<div class="flex gap-2 pt-2"><button onclick="compartilharPostagemIndice('+idxPost+')" class="flex-1 bg-white border border-slate-300 font-bold py-2.5 rounded-xl cursor-pointer">Compartilhar postagem</button><button onclick="abrirModalOrcamentoIndice('+idxPost+')" class="flex-1 bg-blue-600 text-white font-bold py-2.5 rounded-xl cursor-pointer">Pedir orçamento</button></div></div>';
+      return '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"><p class="font-bold text-sm">'+esc(p.title||'Serviço')+'</p><p class="text-slate-700">'+esc(p.description||'')+'</p>'+(imgs.length ? '<div class="grid grid-cols-2 gap-1">'+imgs.map(im=>'<img src="'+esc(im)+'" class="w-full h-24 object-cover rounded-lg">').join('')+'</div>' : '')+videoHtml+(p.signed ? '<p class="text-emerald-700 font-bold">✓ Assinado pelo cliente</p>' : '')+'<div class="flex gap-2 pt-2"><button onclick="compartilharPostagemIndice('+idxPost+')" class="flex-1 bg-white border border-slate-300 font-bold py-2.5 rounded-xl cursor-pointer">Compartilhar postagem</button><button onclick="abrirModalOrcamentoIndice('+idxPost+')" class="flex-1 bg-blue-600 text-white font-bold py-2.5 rounded-xl cursor-pointer">'+((perfilAtual && (perfilAtual.user_type === 'store' || perfilAtual.role === 'store' || perfilAtual.account_type === 'store' || (perfilAtual.profession||'').toLowerCase().includes('loja'))) ? 'Comprar' : 'Pedir orçamento')+'</button></div></div>';
     }).join('');
   }catch(e){ box.innerHTML='<p class="text-xs text-slate-600">Não foi possível carregar os serviços.</p>'; }
 }
@@ -503,12 +507,12 @@ async function carregarBannerLojasPerfil(){
       }
     }
     if(locOn && cidadePerfil){
-      const { data: profs } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profile_public', true).order('full_name').limit(20);
+      const { data: profs } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden, user_type, role, account_type, whatsapp').eq('profile_public', true).order('full_name').limit(20);
       let listaP = (profs||[]).filter(u => !u.profile_hidden && u.id !== (perfilAtual ? perfilAtual.id : ''));
       listaP = listaP.filter(u => (u.city||'').toLowerCase().includes(cidadePerfil.split('-')[0].trim()));
       if(listaP.length){
         document.getElementById('secaoPertoPerfil').classList.remove('hidden');
-        document.getElementById('listaPertoPerfil').innerHTML = listaP.slice(0,5).map(u => '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png') + '" class="w-12 h-12 rounded-full object-cover bg-white"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name||'Profissional') + '</p><p class="text-xs text-slate-600">' + esc(u.profession||'') + ' • ' + esc(u.city||'') + '</p></div><a href="/perfil.html?u=' + encodeURIComponent(u.id) + '" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a></div>').join('');
+        document.getElementById('listaPertoPerfil').innerHTML = listaP.slice(0,5).map(u => { const ehLoja = u.user_type === 'store' || u.role === 'store' || u.account_type === 'store' || (u.profession||'').toLowerCase().includes('loja'); const btnComprar = ehLoja ? '<a href="' + (u.whatsapp ? 'https://wa.me/55' + esc(String(u.whatsapp).replace(/\D/g,'')) : '/perfil.html?u=' + encodeURIComponent(u.id)) + '" target="_blank" class="shrink-0 bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Comprar</a>' : ''; return '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png') + '" class="w-12 h-12 rounded-full object-cover bg-white"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name||'Profissional') + '</p><p class="text-xs text-slate-600">' + esc(ehLoja ? '🏪 Loja' : (u.profession||'')) + ' • ' + esc(u.city||'') + '</p></div><a href="/perfil.html?u=' + encodeURIComponent(u.id) + '" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a>' + btnComprar + '</div>'; }).join('');
       }
     }
   }catch(e){}
