@@ -94,13 +94,6 @@
     <div class="topo-loja"><span>🏪 Loja perto</span><button onclick="fecharBannerLojaFlutuante()" aria-label="Fechar banner da loja">×</button></div>
     <div id="bannerLojasPerfilConteudo" class="corpo-loja"></div>
   </div>
-  <!-- PERTO DE VOCÊ - agora em horizontal, arrasta pro lado como menu -->
-  <div id="secaoPertoPerfil" class="hidden bg-white rounded-2xl border border-slate-200 p-3 space-y-2">
-    <div class="flex justify-between items-center"><p class="font-bold text-sm">📍 Perto de você</p><span class="text-xs text-slate-500 whitespace-nowrap">← arraste pro lado →</span></div>
-    <p class="text-xs text-slate-600">Profissionais da mesma região deste contratante. Arraste pro lado para ver todos.</p>
-    <div id="listaPertoPerfil" class="carrossel-prof"></div>
-  </div>
-
   <!-- PERFIL DO CONTRATANTE -->
   <div id="perfilBox" class="space-y-3">
     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -166,6 +159,13 @@
       <p class="text-xs text-slate-600">As avaliações que ele deixou para profissionais.</p>
       <div id="avaliacoesDadas" class="space-y-2"><p class="text-xs text-slate-600">Carregando...</p></div>
     </div>
+  </div>
+
+  <!-- PERTO DE VOCÊ - agora em horizontal, arrasta pro lado como menu -->
+  <div id="secaoPertoPerfil" class="hidden bg-white rounded-2xl border border-slate-200 p-3 space-y-2">
+    <div class="flex justify-between items-center"><p class="font-bold text-sm">📍 Perto de você</p><span class="text-xs text-slate-500 whitespace-nowrap">← arraste pro lado →</span></div>
+    <p class="text-xs text-slate-600">Profissionais da mesma região deste contratante. Arraste pro lado para ver todos.</p>
+    <div id="listaPertoPerfil" class="carrossel-prof"></div>
   </div>
 
   <!-- RESULTADO DA BUSCA COM LUPA - contratantes -->
@@ -332,7 +332,10 @@ async function carregarPerfil(){
     const w=document.getElementById('btnWhats'); w.classList.remove('hidden'); w.href='https://wa.me/55'+String(data.whatsapp).replace(/\D/g,'');
   }
   if(data.profile_public !== true) document.getElementById('avisoPerfil').textContent='Este perfil está desligado pelo contratante.';
-  if(!ehContratantePerfil(data)){
+  // SÓ ACRESCENTADO: se for loja, avisa que é Loja - não tira o aviso de Profissional
+  if(data.user_type === 'store' || data.role === 'store' || data.account_type === 'store' || (data.profession||'').toLowerCase().includes('loja')){
+    document.getElementById('avisoTipo').innerHTML='Este perfil é de <b>🏪 Loja</b>, não de Contratante. <a href="/perfil.html?u='+encodeURIComponent(data.id)+'" class="underline text-blue-700 font-bold">Ver perfil da loja →</a>';
+  } else if(!ehContratantePerfil(data)){
     document.getElementById('avisoTipo').innerHTML='Este perfil é de <b>Profissional</b>, não de Contratante. <a href="/perfil.html?u='+encodeURIComponent(data.id)+'" class="underline text-blue-700 font-bold">Ver perfil de profissional →</a>';
   }
   carregarPedidosContratante(data);
@@ -551,12 +554,12 @@ async function carregarBannerLojasPerfil(){
       }
     }
     if(locOn && cidadePerfil){
-      const { data: profs } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profile_public', true).order('full_name').limit(20);
+      const { data: profs } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden, user_type, role, account_type, whatsapp').eq('profile_public', true).order('full_name').limit(20);
       let listaP = (profs||[]).filter(u => !u.profile_hidden && u.id !== (perfilAtual ? perfilAtual.id : ''));
       listaP = listaP.filter(u => (u.city||'').toLowerCase().includes(cidadePerfil.split('-')[0].trim()));
       if(listaP.length){
         document.getElementById('secaoPertoPerfil').classList.remove('hidden');
-        document.getElementById('listaPertoPerfil').innerHTML = listaP.slice(0,10).map(u => '<div class="card-prof-h"><img src="'+esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png')+'"><p class="nome-prof">'+esc(u.full_name||'Profissional')+'</p><p class="prof-prof">'+esc(u.profession||'Profissional')+'</p><p class="cidade-prof">'+esc(u.city||'')+'</p><a href="/perfil.html?u='+encodeURIComponent(u.id)+'" style="display:block;margin-top:8px;background:#2563eb;color:#fff;font-size:11px;font-weight:800;padding:7px 0;border-radius:10px;">Ver perfil</a><a href="/perfil.html?u='+encodeURIComponent(u.id)+'" style="display:block;margin-top:6px;background:#059669;color:#fff;font-size:11px;font-weight:800;padding:7px 0;border-radius:10px;">Pedir orçamento</a></div>').join('');
+        document.getElementById('listaPertoPerfil').innerHTML = listaP.slice(0,10).map(u => { const ehLoja = u.user_type === 'store' || u.role === 'store' || u.account_type === 'store' || (u.profession||'').toLowerCase().includes('loja'); const linkComprar = ehLoja && u.whatsapp ? 'https://wa.me/55' + esc(String(u.whatsapp).replace(/\D/g,'')) : '/perfil.html?u='+encodeURIComponent(u.id); return '<div class="card-prof-h"><img src="'+esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png')+'"><p class="nome-prof">'+esc(u.full_name||'Profissional')+'</p><p class="prof-prof">'+esc(ehLoja ? '🏪 Loja' : (u.profession||'Profissional'))+'</p><p class="cidade-prof">'+esc(u.city||'')+'</p><a href="/perfil.html?u='+encodeURIComponent(u.id)+'" style="display:block;margin-top:8px;background:#2563eb;color:#fff;font-size:11px;font-weight:800;padding:7px 0;border-radius:10px;">Ver perfil</a><a href="'+linkComprar+'" target="_blank" style="display:block;margin-top:6px;background:#059669;color:#fff;font-size:11px;font-weight:800;padding:7px 0;border-radius:10px;">'+(ehLoja ? 'Comprar' : 'Pedir orçamento')+'</a></div>'; }).join('');
       }
     }
   }catch(e){}
