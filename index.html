@@ -201,6 +201,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                             <button type="button" id="btnTipoProfissional" onclick="setTipoConta('professional')" class="py-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-800 font-bold text-xs cursor-pointer">🔧 Sou Profissional<br><span class="font-normal text-slate-600">Quero oferecer serviços</span></button>
                             <button type="button" id="btnTipoCliente" onclick="setTipoConta('client')" class="py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer">👤 Sou Cliente<br><span class="font-normal text-slate-600">Quero contratar</span></button>
                         </div>
+                        <!-- SÓ ACRESCENTADO: conta de Loja - a loja cria o próprio perfil, com foto, capa e descrição, igual profissional e contratante -->
+                        <div class="mt-2">
+                            <button type="button" id="btnTipoLoja" onclick="setTipoConta('store')" class="w-full py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer">🏪 Sou Loja<br><span class="font-normal text-slate-600">Quero vender material / produtos - meu perfil aparece com botão Comprar</span></button>
+                        </div>
                         <p id="tipoContaAjuda" class="text-xs text-slate-600 mt-1">Profissional: cria orçamentos, posta serviços, recebe pedidos. Cliente: pede orçamentos, vê seus orçamentos e avalia.</p>
                     </div>
                     <div>
@@ -1113,11 +1117,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         // ---------- CONTA CLIENTE x PROFISSIONAL ----------
         function setTipoConta(tipo){
             const inp = document.getElementById('regTipoConta'); if(inp) inp.value = tipo;
-            const bP = document.getElementById('btnTipoProfissional'), bC = document.getElementById('btnTipoCliente');
+            const bP = document.getElementById('btnTipoProfissional'), bC = document.getElementById('btnTipoCliente'), bL = document.getElementById('btnTipoLoja');
             if(bP) bP.className = tipo === 'professional' ? "py-3 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-800 font-bold text-xs cursor-pointer" : "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer";
             if(bC) bC.className = tipo === 'client' ? "py-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-xs cursor-pointer" : "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer";
+            // SÓ ACRESCENTADO: botão da Loja
+            if(bL) bL.className = tipo === 'store' ? "w-full py-3 rounded-xl border-2 border-orange-500 bg-orange-50 text-orange-800 font-bold text-xs cursor-pointer" : "w-full py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer";
             const ajuda = document.getElementById('tipoContaAjuda');
-            if(ajuda) ajuda.textContent = tipo === 'client' ? 'Cliente: você vai pedir orçamentos, acompanhar seus pedidos e avaliar profissionais. Não aparece como profissional.' : 'Profissional: cria orçamentos, posta serviços, recebe pedidos. Aparece na busca para clientes.';
+            if(ajuda) ajuda.textContent = tipo === 'client' ? 'Cliente: você vai pedir orçamentos, acompanhar seus pedidos e avaliar profissionais. Não aparece como profissional.' : tipo === 'store' ? 'Loja: você cria seu perfil com foto, capa e descrição, posta produtos, e seu cartão aparece com botão Comprar. Aparece no Perto de você.' : 'Profissional: cria orçamentos, posta serviços, recebe pedidos. Aparece na busca para clientes.';
         }
         function ehCliente(perfil, authUser){
             if(perfil && (perfil.user_type === 'client' || perfil.role === 'client' || perfil.account_type === 'client')) return true;
@@ -1170,7 +1176,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             if (error) { alert('Erro no registo: ' + error.message); return; }
 
             if (data.user) {
-                const _tipo = document.getElementById('regTipoConta') ? document.getElementById('regTipoConta').value : 'professional'; alert(_tipo === 'client' ? 'Conta de Cliente criada com sucesso! Faça login para pedir orçamentos e avaliar profissionais.' : 'Conta criada com sucesso! Faça login e toque em "Baixar o app no celular" para instalar.');
+                const _tipo = document.getElementById('regTipoConta') ? document.getElementById('regTipoConta').value : 'professional'; alert(_tipo === 'client' ? 'Conta de Cliente criada com sucesso! Faça login para pedir orçamentos e avaliar profissionais.' : _tipo === 'store' ? 'Conta de Loja criada com sucesso! Faça login, complete seu perfil com foto, capa e descrição, e seu cartão vai aparecer com botão Comprar.' : 'Conta criada com sucesso! Faça login e toque em "Baixar o app no celular" para instalar.');
                 switchAuthTab('login');
             }
         }
@@ -1239,6 +1245,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             
             const { data: profile } = await _supabase.from('profiles').select('*').eq('id', currentUser.id).single();
             if (profile) {
+                // SÓ ACRESCENTADO: se a conta foi criada como Loja mas o perfil ficou sem o tipo, corrige sem mexer em nada mais
+                try{
+                  const metaTipo = currentUser && currentUser.user_metadata ? (currentUser.user_metadata.user_type || currentUser.user_metadata.account_type || currentUser.user_metadata.role) : null;
+                  if(metaTipo === 'store' && profile.user_type !== 'store' && profile.account_type !== 'store' && profile.role !== 'store'){
+                    await _supabase.from('profiles').update({ user_type: 'store', account_type: 'store', role: 'store', profession: profile.profession || 'Loja' }).eq('id', currentUser.id);
+                    profile.user_type = 'store'; profile.account_type = 'store'; profile.role = 'store'; if(!profile.profession) profile.profession = 'Loja';
+                  }
+                }catch(e){}
                 userProfile = profile;
                 atualizarBotaoSair();
                 await loadLimits();
