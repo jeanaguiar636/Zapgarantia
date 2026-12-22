@@ -52,14 +52,20 @@ export default {
         const type = req.headers.get("Content-Type");
         const rule = TYPES[type];
         if (!rule) return text("tipo não permitido", 415);
-        if (type.startsWith("video/")) { // vídeo só se o admin liberou para este usuário
-          const lim = await (await sb(env, "rpc/user_limits", { method: "POST", body: JSON.stringify({ p_user: user.id }) })).json();
-          if (!lim || !(lim.videos > 0)) return text("envio de vídeo não liberado para sua conta", 403);
+        { // cota por plano no servidor (RPC user_limits; se ela falhar, mantém só a validação de arquivo)
+          try {
+            const lim = await (await sb(env, "rpc/user_limits", { method: "POST", body: JSON.stringify({ p_user: user.id }) })).json();
+            if (lim && type.startsWith("video/") && !(lim.videos > 0)) return text("envio de vídeo não liberado para sua conta", 403);
+            if (lim && type.startsWith("image/") && lim.photos !== undefined && !(lim.photos > 0)) return text("envio de foto não liberado para sua conta", 403);
+          } catch (e) { /* sem RPC confirmada: não bloqueia upload válido */ }
         }
-        const size = Number(req.headers.get("Content-Length") ?? 0);
-        if (!size || size > rule[1] * 1024 * 1024) return text("arquivo grande demais", 413);
+        const declared = Number(req.headers.get("Content-Length") ?? 0);
+        if (!declared || declared > rule[1] * 1024 * 1024) return text("arquivo grande demais", 413);
+        const body = await req.arrayBuffer();
+        if (!body.byteLength || body.byteLength > rule[1] * 1024 * 1024) return text("arquivo grande demais", 413);
+        if (!tipoRealConfere(type, new Uint8Array(body.slice(0, 16)))) return text("arquivo não corresponde ao tipo informado", 415);
         const key = `${user.id}/${crypto.randomUUID()}.${rule[0]}`;
-        await env.BUCKET.put(key, req.body, { httpMetadata: { contentType: type } });
+        await env.BUCKET.put(key, body, { httpMetadata: { contentType: type } });
         return json({ key });
       }
 
@@ -67,15 +73,37 @@ export default {
       if (req.method === "POST" && url.pathname === "/pix/create") {
         const user = await getUser(req, env);
         if (!user) return json({ error: "não autenticado" }, 401);
-        const prof = (await (await sb(env, `profiles?id=eq.${user.id}&select=plan,pro_until`)).json())[0];
+        const prof = (await (await sbRetry(env, `profiles?id=eq.${user.id}&select=plan,pro_until`)).json())[0];
         if (prof && prof.plan === "pro" && !prof.pro_until) return json({ error: "você já é PRO" }, 400);
 
-        const mp = await fetch("https://api.mercadopago.com/v1/payments", {
+        // rate limit básico: no máximo 5 cobranças geradas por hora por usuário
+        const umaHoraAtras = new Date(Date.now() - 3600000).toISOString();
+        const recentes = await (await sbRetry(env,
+          `payments?user_id=eq.${user.id}&created_at=gte.${encodeURIComponent(umaHoraAtras)}&select=id,status,mp_payment_id,created_at&order=created_at.desc`)).json();
+        if (Array.isArray(recentes) && recentes.length >= 5)
+          return json({ error: "muitas cobranças geradas. Aguarde alguns minutos e tente de novo." }, 429);
+
+        // reaproveita cobrança pendente recente (< 25 min) em vez de gerar QR novo a cada clique
+        const pendente = Array.isArray(recentes) && recentes.find((r) =>
+          ["pending", "in_process"].includes(r.status) && Date.now() - new Date(r.created_at) < 25 * 60000);
+        if (pendente) {
+          const r0 = await comRetry(() => fetch(`https://api.mercadopago.com/v1/payments/${pendente.mp_payment_id}`, {
+            headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}` },
+          }));
+          if (r0.ok) {
+            const p0 = await r0.json();
+            const td0 = p0.point_of_interaction?.transaction_data;
+            if (p0.status === "pending" && td0?.qr_code)
+              return json({ qr_code: td0.qr_code, qr_base64: td0.qr_code_base64, reused: true });
+          }
+        }
+
+        const mp = await comRetry(() => fetch("https://api.mercadopago.com/v1/payments", {
           method: "POST",
           headers: {
             Authorization: `Bearer ${env.MP_ACCESS_TOKEN}`,
             "Content-Type": "application/json",
-            "X-Idempotency-Key": crypto.randomUUID(),
+            "X-Idempotency-Key": `zg-${user.id}-${Math.floor(Date.now() / (25 * 60000))}`,
           },
           body: JSON.stringify({
             transaction_amount: PRICE,
@@ -85,14 +113,15 @@ export default {
             external_reference: user.id,
             notification_url: `${url.origin}/pix/webhook`,
           }),
-        });
-        const p = await mp.json();
-        if (!mp.ok) return json({ error: "falha ao gerar Pix", detail: p.message }, 502);
-        await sb(env, "payments", {
+        }));
+        const p = await mp.json().catch(() => ({}));
+        if (!mp.ok || !p.id) return json({ error: "falha ao gerar Pix. Tente de novo em instantes." }, 502);
+        const ins = await sbRetry(env, "payments", {
           method: "POST",
           headers: { Prefer: "return=minimal" },
           body: JSON.stringify({ user_id: user.id, mp_payment_id: String(p.id), status: p.status, amount: PRICE }),
         });
+        if (!ins.ok) return json({ error: "falha ao registrar a cobrança. Tente de novo." }, 502);
         const td = p.point_of_interaction.transaction_data;
         return json({ qr_code: td.qr_code, qr_base64: td.qr_code_base64 });
       }
@@ -105,39 +134,61 @@ export default {
 
         const sig = Object.fromEntries((req.headers.get("x-signature") ?? "").split(",").map((s) => s.trim().split("=")));
         const manifest = `id:${String(dataId).toLowerCase()};request-id:${req.headers.get("x-request-id")};ts:${sig.ts};`;
-        if (!sig.v1 || sig.v1 !== (await hmacHex(env.MP_WEBHOOK_SECRET, manifest)))
+        if (!sig.v1 || !igualTempoConstante(sig.v1, await hmacHex(env.MP_WEBHOOK_SECRET, manifest)))
           return new Response("invalid signature", { status: 401 });
 
-        const r = await fetch(`https://api.mercadopago.com/v1/payments/${dataId}`, {
+        const r = await comRetry(() => fetch(`https://api.mercadopago.com/v1/payments/${dataId}`, {
           headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}` },
-        });
+        }));
         if (!r.ok) return new Response("payment not found", { status: 200 });
         const p = await r.json();
         const id = encodeURIComponent(String(p.id));
 
-        const rec = (await (await sb(env, `payments?mp_payment_id=eq.${id}&select=user_id,amount`)).json())[0];
+        const rec = (await (await sbRetry(env, `payments?mp_payment_id=eq.${id}&select=user_id,amount,status`)).json())[0];
         if (!rec) return new Response("unknown payment", { status: 200 });
 
         if (p.status === "approved" && Number(p.transaction_amount) >= Number(rec.amount) &&
             p.external_reference === rec.user_id) {
           // marca como aprovado uma única vez; só quem conseguir marcar soma os 30 dias
-          const first = await (await sb(env, `payments?mp_payment_id=eq.${id}&status=neq.approved`, {
+          const first = await (await sbRetry(env, `payments?mp_payment_id=eq.${id}&status=neq.approved`, {
             method: "PATCH", headers: { Prefer: "return=representation" },
             body: JSON.stringify({ status: "approved" }),
           })).json();
           if (Array.isArray(first) && first.length) {
-            const prof = (await (await sb(env, `profiles?id=eq.${rec.user_id}&select=plan,pro_until`)).json())[0];
+            const prof = (await (await sbRetry(env, `profiles?id=eq.${rec.user_id}&select=plan,pro_until`)).json())[0];
             const now = new Date();
             const base = prof && prof.plan === "pro" && prof.pro_until && new Date(prof.pro_until) > now
               ? new Date(prof.pro_until) : now;
             const until = new Date(base.getTime() + DAYS * 24 * 60 * 60 * 1000);
-            await sb(env, `profiles?id=eq.${rec.user_id}`, {
+            const up = await sbRetry(env, `profiles?id=eq.${rec.user_id}`, {
               method: "PATCH", headers: { Prefer: "return=minimal" },
               body: JSON.stringify({ plan: "pro", pro_until: until.toISOString() }),
             });
+            if (!up.ok) { // devolve erro para o Mercado Pago reenviar o webhook
+              await sbRetry(env, `payments?mp_payment_id=eq.${id}`, {
+                method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "pending" }),
+              });
+              return new Response("retry", { status: 500 });
+            }
+          }
+        } else if (["refunded", "charged_back", "cancelled"].includes(p.status)) {
+          // reembolso/chargeback: registra e revoga os 30 dias concedidos por este pagamento
+          const eraAprovado = rec.status === "approved";
+          await sbRetry(env, `payments?mp_payment_id=eq.${id}`, {
+            method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: p.status }),
+          });
+          if (eraAprovado) {
+            const prof = (await (await sbRetry(env, `profiles?id=eq.${rec.user_id}&select=plan,pro_until`)).json())[0];
+            if (prof && prof.plan === "pro" && prof.pro_until) {
+              const reduzido = new Date(new Date(prof.pro_until).getTime() - DAYS * 86400000);
+              await sbRetry(env, `profiles?id=eq.${rec.user_id}`, {
+                method: "PATCH", headers: { Prefer: "return=minimal" },
+                body: JSON.stringify({ pro_until: reduzido.toISOString() }),
+              });
+            }
           }
         } else {
-          await sb(env, `payments?mp_payment_id=eq.${id}&status=neq.approved`, {
+          await sbRetry(env, `payments?mp_payment_id=eq.${id}&status=neq.approved`, {
             method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: p.status }),
           });
         }
@@ -146,10 +197,47 @@ export default {
 
       return text("not found", 404);
     } catch (e) {
-      return json({ error: String(e) }, 500);
+      console.error("erro interno", e); return json({ error: "erro interno. Tente de novo em instantes." }, 500);
     }
   },
 };
+
+// tenta de novo em falha de rede/5xx (curto, para não travar o webhook)
+async function comRetry(fn, tentativas = 3) {
+  let ultimo;
+  for (let i = 0; i < tentativas; i++) {
+    try {
+      const r = await fn();
+      if (r && r.status >= 500 && i < tentativas - 1) { ultimo = r; await espera(300 * (i + 1)); continue; }
+      return r;
+    } catch (e) { ultimo = e; if (i < tentativas - 1) await espera(300 * (i + 1)); }
+  }
+  if (ultimo instanceof Response) return ultimo;
+  throw ultimo;
+}
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const sbRetry = (env, path, opts) => comRetry(() => sb(env, path, opts));
+
+// comparação em tempo constante (HMAC do webhook)
+function igualTempoConstante(a, b) {
+  const x = new TextEncoder().encode(String(a || ""));
+  const y = new TextEncoder().encode(String(b || ""));
+  let diff = x.length ^ y.length;
+  const n = Math.max(x.length, y.length);
+  for (let i = 0; i < n; i++) diff |= (x[i % x.length] || 0) ^ (y[i % y.length] || 0);
+  return diff === 0 && x.length === y.length;
+}
+
+// confere a assinatura real do arquivo (magic bytes), não só o Content-Type
+function tipoRealConfere(type, head) {
+  const b = head;
+  if (type === "image/jpeg") return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (type === "image/png") return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  if (type === "image/webp") return String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP";
+  if (type === "video/mp4") return String.fromCharCode(...b.slice(4, 8)) === "ftyp";
+  if (type === "video/webm") return b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3;
+  return false;
+}
 
 // confere o login do Supabase e devolve o usuário (ou null)
 async function getUser(req, env) {

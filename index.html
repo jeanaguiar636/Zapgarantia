@@ -514,6 +514,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <i class="fa-solid fa-gift"></i> Indique e ganhe pontos
             </button>
 
+            <button id="btnMeuPlano" onclick="openMeuPlano()" class="w-full bg-white border-2 border-emerald-600 text-emerald-700 font-bold py-3 rounded-xl text-sm shadow-sm cursor-pointer">
+                <i class="fa-solid fa-crown"></i> Meu plano
+            </button>
+
             <button id="btnMyProfile" onclick="openMyProfile()" class="w-full bg-white border-2 border-blue-600 text-blue-700 font-bold py-3 rounded-xl text-sm shadow-sm cursor-pointer">
                 <i class="fa-solid fa-id-card"></i> Meu perfil público
             </button>
@@ -535,6 +539,23 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             </div>
 
             <a id="featuredBannerDash" class="hidden block bg-white border border-blue-100 rounded-2xl shadow-sm" target="_blank" rel="noopener noreferrer sponsored"></a>
+        </div>
+
+        <!-- MEU PLANO -->
+        <div id="view-meu-plano" class="hidden space-y-3">
+            <div class="bg-gradient-to-r from-emerald-700 to-emerald-500 p-4 rounded-2xl shadow-sm space-y-1">
+                <div class="flex justify-between items-center">
+                    <h1 class="text-lg font-bold text-white"><i class="fa-solid fa-crown text-amber-300"></i> Meu plano</h1>
+                    <button onclick="goHome()" class="text-xs bg-white/20 text-white px-3 py-1.5 rounded-lg font-semibold cursor-pointer">Voltar</button>
+                </div>
+                <p class="text-xs text-white">Seu plano atual, limites e pagamentos.</p>
+            </div>
+            <div id="meuPlanoResumo" class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2 text-sm text-slate-700">Carregando seu plano...</div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
+                <p class="text-sm font-bold text-slate-900">Histórico de pagamentos</p>
+                <div id="meuPlanoPagamentos" class="space-y-2 text-xs text-slate-600">Carregando...</div>
+            </div>
+            <p class="text-xs text-slate-600 text-center">Dúvidas sobre o plano: <a href="mailto:contato@alibr.com.br" class="underline font-semibold">contato@alibr.com.br</a> · WhatsApp <a href="https://wa.me/5511949885063" target="_blank" rel="noopener" class="underline font-semibold">(11) 94988-5063</a></p>
         </div>
 
         <!-- PAINEL ADMIN -->
@@ -684,6 +705,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <h1 class="text-lg font-bold text-white"><i class="fa-solid fa-store text-amber-300"></i> Catálogo ZapGarantia</h1>
                     <button onclick="goHome()" class="text-xs bg-white/20 text-white px-3 py-1.5 rounded-lg font-semibold cursor-pointer">Voltar</button>
                 </div>
+                <p class="text-xs text-blue-100">Publicidade: os produtos abaixo são de lojas parceiras. Ao comprar por estes links, o ZapGarantia pode receber comissão, sem custo extra para você.</p>
                 <input id="catalogSearch" oninput="renderCatalogGrid()" placeholder="Buscar produtos" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white focus:outline-none">
                 <div id="catalogChips" class="flex gap-2 overflow-x-auto pb-1"></div>
             </div>
@@ -701,6 +723,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 </div>
 
                 <div class="grid grid-cols-3 gap-2 text-center" id="adminCards"></div>
+                <div id="adminFunil" class="space-y-2"></div>
 
                 <div class="grid grid-cols-3 gap-1 text-xs font-bold">
                     <button id="tabUsers" onclick="adminTab('users')" class="flex-1 py-2 rounded-lg cursor-pointer">Usuários</button>
@@ -786,7 +809,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         <div class="bg-amber-50 border border-amber-100 rounded-xl p-3"><span class="text-xs font-bold text-amber-700 block uppercase">Últimos 30 dias</span><span id="visitas30" class="text-xl font-black text-amber-900">—</span></div>
                     </div>
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
-                        <p class="font-bold text-sm mb-2">Visitas por página</p>
+                        <p class="font-bold text-sm mb-2">Visitas por página</p><p class="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg p-2 mb-2">Contador não confiável: qualquer visitante pode inserir registros. Use o funil de monetização como métrica principal.</p>
                         <div id="visitasPorPagina" class="text-xs text-slate-700 space-y-1"><p class="text-slate-500">Carregando...</p></div>
                     </div>
                     <p id="visitasAviso" class="text-xs text-slate-600"></p>
@@ -1019,6 +1042,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
             <div id="matSuggest" class="hidden no-print bg-white border border-blue-100 rounded-2xl shadow-sm p-3 space-y-2">
                 <p class="text-xs uppercase font-bold text-blue-700">Materiais para este serviço</p>
+                <p class="text-xs text-slate-600">Publicidade: produtos de lojas parceiras. Comprando por estes links, o ZapGarantia pode receber comissão, sem custo extra para você.</p>
                 <div id="matSuggestList" class="flex gap-3 overflow-x-auto pb-1"></div>
             </div>
 
@@ -1071,8 +1095,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto text-xl">
                     <i class="fa-solid fa-qrcode"></i>
                 </div>
-                <h3 class="text-lg font-bold text-slate-900">Ativação Instantânea via Pix</h3>
-                <p class="text-xs text-slate-700">Escaneie o QR Code abaixo ou copie o código Pix para liberar o Plano PRO por 30 dias (R$ 18,00): termos ilimitados e até 15 fotos e 2 vídeos por orçamento.</p>
+                <h3 id="upgradeTitle" class="text-lg font-bold text-slate-900">Ativação Instantânea via Pix</h3>
+                <p id="upgradeText" class="text-xs text-slate-700">Escaneie o QR Code abaixo ou copie o código Pix para liberar o Plano PRO por 30 dias (R$ 18,00).</p>
+                <ul class="text-left text-xs text-slate-700 space-y-1 bg-emerald-50 border border-emerald-100 rounded-xl p-3">
+                    <li>✓ Termos de garantia ilimitados por 30 dias</li>
+                    <li>✓ Até 15 fotos e 2 vídeos por orçamento</li>
+                    <li>✓ Link de assinatura e PDF para cada cliente</li>
+                    <li>✓ Sem fidelidade: renove só se quiser continuar</li>
+                </ul>
                 
                 <div id="pixLoading" class="py-6 text-xs text-slate-600">Gerando QR Code Pix seguro...</div>
                 <div id="pixContent" class="hidden space-y-3">
@@ -1150,7 +1180,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 const lim = limitesDoPlano(true);
                 if (badge) { badge.textContent = userProfile.pro_until ? `PRO até ${fmtDate(userProfile.pro_until)}` : 'Plano PRO'; badge.style.display = ''; }
                 if (!userProfile.pro_until || pixOff) { banner.style.display = 'none'; return; }
-                texto.textContent = `PRO ativo até ${fmtDate(userProfile.pro_until)}: termos ilimitados, ${lim.fotos} fotos e ${lim.videos} vídeos por termo`;
+                const dias = diasRestantesPro(userProfile);
+                texto.textContent = dias <= 7
+                    ? `Seu PRO vence em ${dias} dia(s), em ${fmtDate(userProfile.pro_until)}. Renove para não voltar ao limite do plano gratuito.`
+                    : `PRO ativo até ${fmtDate(userProfile.pro_until)} (${dias} dias restantes): termos ilimitados, ${lim.fotos} fotos e ${lim.videos} vídeos por termo`;
                 btn.textContent = `Renovar Pix R$ ${PLANOS.pro.preco}`;
                 banner.style.display = '';
             } else {
@@ -1165,6 +1198,55 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             }
         }
         function fmtDate(d) { return new Date(d).toLocaleDateString('pt-BR'); }
+        function diasRestantesPro(p) {
+            if (!p || !p.pro_until) return null;
+            return Math.max(0, Math.ceil((new Date(p.pro_until) - new Date()) / 86400000));
+        }
+        async function openMeuPlano() {
+            ['view-dashboard','view-creator','view-catalog','view-referral','view-admin'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+            document.getElementById('view-meu-plano').classList.remove('hidden');
+            window.scrollTo(0, 0);
+            const resumo = document.getElementById('meuPlanoResumo');
+            const hist = document.getElementById('meuPlanoPagamentos');
+            resumo.textContent = 'Carregando seu plano...'; hist.textContent = 'Carregando...';
+            try {
+                const { data: prof } = await _supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+                if (prof) userProfile = prof;
+                const pro = proActive(userProfile);
+                const lim = limitesDoPlano(pro);
+                let usados = Number(userProfile.contracts_created_total);
+                if (!Number.isFinite(usados)) {
+                    const { count } = await _supabase.from('contracts').select('*', { count: 'exact', head: true }).eq('professional_id', currentUser.id);
+                    usados = count || 0;
+                }
+                const dias = diasRestantesPro(userProfile);
+                const vencido = userProfile.plan === 'pro' && !pro;
+                resumo.innerHTML = `
+                    <p class="text-base font-black text-slate-900">${pro ? 'Plano PRO' : (vencido ? 'PRO vencido' : 'Plano Gratuito')}</p>
+                    ${pro && userProfile.pro_until ? `<p>Vence em <b>${esc(fmtDate(userProfile.pro_until))}</b> — faltam <b>${dias} dia(s)</b>.</p>` : ''}
+                    ${pro && !userProfile.pro_until ? '<p>Sem data de vencimento registrada.</p>' : ''}
+                    ${vencido ? `<p>Seu PRO venceu em <b>${esc(fmtDate(userProfile.pro_until))}</b>. Você voltou aos limites do plano gratuito.</p>` : ''}
+                    <ul class="text-xs space-y-1">
+                        <li>Termos de garantia: <b>${pro ? 'ilimitados' : usados + ' de ' + PLANOS.gratis.termos + ' usados (' + Math.max(0, PLANOS.gratis.termos - usados) + ' restantes)'}</b></li>
+                        <li>Por orçamento: até <b>${lim.fotos} foto(s)</b> e <b>${lim.videos} vídeo(s)</b></li>
+                        <li>PRO: R$ ${PLANOS.pro.preco} por ${PLANOS.pro.dias} dias, via Pix, sem fidelidade</li>
+                    </ul>
+                    ${(!userProfile.pro_until && pro) ? '' : `<button onclick="showUpgradeModal('${pro ? 'renovar' : 'assinar'}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">${pro ? 'Renovar PRO via Pix — R$ ' + PLANOS.pro.preco : 'Assinar PRO via Pix — R$ ' + PLANOS.pro.preco}</button>`}`;
+                renderPlanBanner();
+            } catch (e) { resumo.textContent = 'Não foi possível carregar seu plano. Confira a internet e tente de novo.'; }
+            try {
+                const { data: pays, error } = await _supabase.from('payments')
+                    .select('status, amount, created_at').eq('user_id', currentUser.id)
+                    .order('created_at', { ascending: false }).limit(20);
+                if (error) throw error;
+                hist.innerHTML = (pays && pays.length) ? pays.map(r => `
+                    <div class="flex justify-between border border-slate-100 rounded-lg p-2">
+                        <span>${esc(new Date(r.created_at).toLocaleString('pt-BR'))}</span>
+                        <span class="font-bold">R$ ${esc(Number(r.amount).toFixed(2).replace('.', ','))} · ${r.status === 'approved' ? 'Pago' : (r.status === 'refunded' ? 'Reembolsado' : esc(r.status))}</span>
+                    </div>`).join('')
+                    : 'Nenhum pagamento registrado ainda.';
+            } catch (e) { hist.textContent = 'Histórico indisponível no momento. Fale com o suporte se precisar do comprovante.'; }
+        }
         let pixPoll = null;
 
         async function initApp() {
@@ -1428,18 +1510,21 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
                 const { data: profile, error: profileError } = await _supabase
                     .from('profiles')
-                    .select('plan, pro_until')
+                    .select('plan, pro_until, contracts_created_total')
                     .eq('id', currentUser.id)
                     .single();
 
                 if (!profileError && profile && !proActive(profile)) {
-                    const { count, error: countError } = await _supabase
-                        .from('contracts')
-                        .select('*', { count: 'exact', head: true })
-                        .eq('professional_id', currentUser.id);
-
-                    if (!countError && count >= 2) {
-                        showUpgradeModal();
+                    let usados = Number(profile.contracts_created_total);
+                    if (!Number.isFinite(usados)) {
+                        const { count, error: countError } = await _supabase
+                            .from('contracts')
+                            .select('*', { count: 'exact', head: true })
+                            .eq('professional_id', currentUser.id);
+                        usados = countError ? 0 : (count || 0);
+                    }
+                    if (usados >= PLANOS.gratis.termos) {
+                        showUpgradeModal('limite-termos');
                         return;
                     }
                 }
@@ -1568,7 +1653,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 resetPhotos();
                 viewContract(saved);
             } catch (err) {
-                if ((err.message || '').includes('LIMITE_GRATUITO')) { showUpgradeModal(); } else { alert('Erro ao salvar contrato: ' + err.message); }
+                if ((err.message || '').includes('LIMITE_GRATUITO')) { showUpgradeModal('limite-termos'); } else { alert('Erro ao salvar contrato: ' + err.message); }
             } finally {
                 btn.disabled = false;
                 btn.textContent = "Gerar e Salvar Termo";
@@ -1988,7 +2073,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         function addPhotos(input, t = 'main') {
             const l = mediaLimits(), list = PH[t].list();
             for (const f of Array.from(input.files || [])) {
-                if (photoUsed(t) >= l.photos) { alert(`Limite de ${l.photos} foto(s) no seu plano.`); break; }
+                if (photoUsed(t) >= l.photos) { if (!l.pro) { showUpgradeModal('limite-midia'); } else { alert(`Limite de ${l.photos} foto(s) no seu plano.`); } break; }
                 list.push(f);
             }
             input.value = '';
@@ -2007,7 +2092,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         async function openCamera(t = 'main') {
             const l = mediaLimits();
             camTarget = t;
-            if (photoUsed(t) >= l.photos) { alert(`Limite de ${l.photos} foto(s) no seu plano.`); return; }
+            if (photoUsed(t) >= l.photos) { if (!l.pro) { showUpgradeModal('limite-midia'); } else { alert(`Limite de ${l.photos} foto(s) no seu plano.`); } return; }
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { document.getElementById(PH[t].fb).click(); return; }
             try {
                 await startCam();
@@ -2026,7 +2111,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         function snapPhoto() {
             const v = document.getElementById('camVideo'), l = mediaLimits(), t = camTarget;
             if (!v.videoWidth) return;
-            if (photoUsed(t) >= l.photos) { alert(`Limite de ${l.photos} foto(s) no seu plano.`); return; }
+            if (photoUsed(t) >= l.photos) { if (!l.pro) { showUpgradeModal('limite-midia'); } else { alert(`Limite de ${l.photos} foto(s) no seu plano.`); } return; }
             const sc = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight));
             const c = document.createElement('canvas');
             c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc);
@@ -2095,7 +2180,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         async function saveFinal(ready) {
             if (!currentContract) return;
             const l = mediaLimits(), existing = Array.isArray(currentContract.final_images) ? currentContract.final_images : [];
-            if (existing.length + finalFiles.length > l.photos) { alert(`Seu plano permite até ${l.photos} foto(s) por orçamento.`); return; }
+            if (existing.length + finalFiles.length > l.photos) { if (!l.pro) { showUpgradeModal('limite-midia'); } else { alert(`Seu plano permite até ${l.photos} foto(s) por orçamento.`); } return; }
             if (ready && existing.length + finalFiles.length < 1) { alert('Adicione pelo menos uma foto do serviço pronto.'); return; }
             const btn = document.getElementById('btnSendFinal'), label = btn.textContent;
             btn.disabled = true;
@@ -2893,10 +2978,35 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 document.getElementById('adminCards').innerHTML =
                     card('Usuários', ov.users, 'purple') + card('PRO', ov.pro, 'emerald') + card('Bloqueados', ov.blocked, 'red') +
                     card('Termos', ov.contracts, 'blue') + card('Assinados', ov.signed, 'sky') + card('Receita', 'R$ ' + Number(ov.revenue).toFixed(2).replace('.', ','), 'amber');
+                renderAdminFunil(ov);
             }
             const users = await adminRpc('admin_list_users');
             adminUsers = Array.isArray(users) ? users : [];
             renderAdminUsers();
+        }
+
+        async function renderAdminFunil(ov) {
+            const el = document.getElementById('adminFunil');
+            if (!el) return;
+            try {
+                const users = Array.isArray(adminUsers) && adminUsers.length ? adminUsers : (await adminRpc('admin_list_users') || []);
+                const criou = users.filter(u => Number(u.contracts) > 0).length;
+                const assinou = users.filter(u => Number(u.signed) > 0).length;
+                const pays = await adminRpc('admin_payments');
+                const aprovados = Array.isArray(pays) ? pays.filter(r => r.status === 'approved') : [];
+                const pagantes = new Set(aprovados.map(r => r.email || r.name)).size;
+                const desde = Date.now() - 30 * 86400000;
+                const receita30 = aprovados.filter(r => new Date(r.created_at) >= desde).reduce((a, r) => a + Number(r.amount || 0), 0);
+                const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+                el.innerHTML = `<p class="text-xs font-bold uppercase text-slate-700">Funil de monetização</p>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="bg-slate-50 rounded-xl p-2">Cadastrados<br><b class="text-base">${users.length}</b></div>
+                        <div class="bg-slate-50 rounded-xl p-2">Criaram termo<br><b class="text-base">${criou}</b> (${pct(criou, users.length)})</div>
+                        <div class="bg-slate-50 rounded-xl p-2">Têm termo assinado<br><b class="text-base">${assinou}</b> (${pct(assinou, criou)} de quem criou)</div>
+                        <div class="bg-slate-50 rounded-xl p-2">PRO pagantes<br><b class="text-base">${pagantes}</b> (${pct(pagantes, users.length)})</div>
+                    </div>
+                    <p class="text-xs text-slate-700">Receita aprovada nos últimos 30 dias: <b>R$ ${receita30.toFixed(2).replace('.', ',')}</b> · total: <b>R$ ${Number(ov.revenue || 0).toFixed(2).replace('.', ',')}</b></p>`;
+            } catch (e) { el.innerHTML = '<p class="text-xs text-slate-600">Funil indisponível no momento.</p>'; }
         }
 
         function renderAdminUsers() {
@@ -3171,6 +3281,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             document.getElementById('view-admin').classList.add('hidden');
             document.getElementById('view-catalog').classList.add('hidden');
             document.getElementById('view-referral').classList.add('hidden');
+            const mp = document.getElementById('view-meu-plano'); if (mp) mp.classList.add('hidden');
             document.getElementById('view-myprofile').classList.add('hidden');
             document.getElementById('view-myprofile-cliente').classList.add('hidden');
             document.getElementById('view-document').classList.add('hidden');
@@ -3180,7 +3291,22 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
 
         let pixBase = { active: false, until: null };
-        async function showUpgradeModal() {
+        async function showUpgradeModal(motivo) {
+            const tit = document.getElementById('upgradeTitle');
+            const txt = document.getElementById('upgradeText');
+            if (motivo === 'limite-termos') {
+                tit.textContent = 'Você usou seus 2 termos gratuitos';
+                txt.textContent = 'Para criar novos termos de garantia, assine o PRO: R$ 18 por 30 dias via Pix, com termos ilimitados no período.';
+            } else if (motivo === 'limite-midia') {
+                tit.textContent = 'Limite de fotos do plano gratuito';
+                txt.textContent = 'No PRO você coloca até 15 fotos e 2 vídeos em cada orçamento: R$ 18 por 30 dias via Pix.';
+            } else if (motivo === 'renovar') {
+                tit.textContent = 'Renovar o PRO via Pix';
+                txt.textContent = 'Escaneie o QR Code ou copie o código Pix. Os 30 dias somam ao seu vencimento atual.';
+            } else {
+                tit.textContent = 'Ativação Instantânea via Pix';
+                txt.textContent = 'Escaneie o QR Code abaixo ou copie o código Pix para liberar o Plano PRO por 30 dias (R$ 18,00).';
+            }
             pixBase = { active: proActive(userProfile), until: userProfile ? userProfile.pro_until : null };
             document.getElementById('upgradeModal').classList.remove('hidden');
             document.getElementById('pixLoading').classList.remove('hidden');
