@@ -136,7 +136,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <button onclick="verTodosProfissionais()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm cursor-pointer">Ver todos os profissionais</button>
             </div> <div id="headerUserArea" class="flex flex-wrap items-center gap-2 justify-end">
          <a href="/resolve/" class="bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap">Resolva</a>
-                <span id="headerPlanBadge" style="display:none" class="text-xs bg-blue-700 px-2.5 py-1 rounded-full font-medium">Plano Gratuito</span>
+                <span id="headerPlanBadge" style="display:none" class="text-xs bg-blue-700 px-2.5 py-1 rounded-full font-medium"></span>
                 <button id="btnSairHeader" style="display:none" onclick="logout()" class="text-xs bg-red-600 px-3 py-1.5 rounded-full font-medium hover:bg-red-700 transition cursor-pointer">
                     <i class="fa-solid fa-right-from-bracket"></i> Sair
                 </button>
@@ -145,6 +145,76 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     </header>
 
     <main class="max-w-xl mx-auto px-4 py-6 w-full flex-grow">
+
+
+        <!-- LANDING PAGE (visitante deslogado) -->
+        <div id="view-landing" class="hidden space-y-5">
+            <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+                <p class="inline-block bg-blue-50 text-blue-800 text-xs font-bold px-3 py-1 rounded-full">Para pintores, eletricistas, pedreiros, técnicos e outros profissionais</p>
+                <h1 class="text-3xl font-black text-slate-900 leading-tight">Orçamento combinado, cliente assinou, garantia registrada.</h1>
+                <p class="text-slate-700">Monte o orçamento com fotos, mande o link para o cliente assinar no celular e gere o PDF do termo de garantia. Sem discussão depois sobre o que foi combinado.</p>
+                <div class="grid grid-cols-1 gap-2">
+                    <button onclick="showAuth('register')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl cursor-pointer">Criar conta grátis</button>
+                    <button onclick="showAuth('login')" class="w-full bg-white border-2 border-blue-600 text-blue-700 font-bold py-3 rounded-xl cursor-pointer">Já tenho conta — Entrar</button>
+                </div>
+                <p class="text-xs text-slate-600 text-center">Grátis para começar: 2 termos, 1 foto e 1 vídeo por orçamento.</p>
+            </section>
+
+            <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+                <h2 class="text-xl font-black text-slate-900">Como funciona</h2>
+                <ol class="space-y-3 text-sm text-slate-700">
+                    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-blue-600 text-white font-black flex items-center justify-center">1</span><span><b>Você monta o orçamento</b> com serviço, valor, prazo de garantia e fotos.</span></li>
+                    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-blue-600 text-white font-black flex items-center justify-center">2</span><span><b>Envia o link</b> para o cliente pelo WhatsApp. Ele lê e assina no próprio celular, sem instalar nada.</span></li>
+                    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-blue-600 text-white font-black flex items-center justify-center">3</span><span><b>Fica registrado</b> o aceite do cliente com nome e data, e você gera o PDF do documento com o termo de garantia.</span></li>
+                </ol>
+            </section>
+
+            <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 space-y-3" aria-label="Exemplo de documento">
+                <h2 class="text-xl font-black text-slate-900">Exemplo do documento</h2>
+                <div class="border-2 border-slate-200 rounded-2xl p-4 space-y-2 bg-slate-50 text-sm">
+                    <p class="font-black text-slate-900">📄 Orçamento e Termo de Garantia</p>
+                    <p><b>Profissional:</b> Carlos Pinturas</p>
+                    <p><b>Cliente:</b> Maria Silva</p>
+                    <p><b>Serviço:</b> Pintura de sala e quarto, com preparo das paredes</p>
+                    <p><b>Valor:</b> R$ 1.800,00</p>
+                    <p><b>Garantia do serviço:</b> 6 meses</p>
+                    <p class="text-emerald-800 font-bold">✅ Aceite registrado: Maria Silva — data e hora da assinatura</p>
+                </div>
+                <p class="text-xs text-slate-600">Exemplo ilustrativo. A assinatura registra o aceite do cliente ao que foi combinado; não é certificado digital. A garantia é prestada pelo profissional, nos termos que ele definir no documento.</p>
+            </section>
+
+            <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+                <h2 class="text-xl font-black text-slate-900">Preços</h2>
+                <div class="grid grid-cols-1 gap-3">
+                    <div class="border border-slate-200 rounded-2xl p-4 space-y-2">
+                        <p class="font-black text-slate-900">Grátis</p>
+                        <p class="text-2xl font-black">R$ 0</p>
+                        <ul class="text-sm text-slate-700 space-y-1"><li>• 2 termos de garantia</li><li>• 1 foto e 1 vídeo por orçamento</li><li>• Link de assinatura para o cliente</li><li>• PDF do documento</li></ul>
+                    </div>
+                    <div class="border-2 border-emerald-500 rounded-2xl p-4 space-y-2">
+                        <p class="font-black text-slate-900">PRO</p>
+                        <p class="text-2xl font-black">R$ 18 <span class="text-sm font-semibold text-slate-600">por 30 dias, via Pix</span></p>
+                        <ul class="text-sm text-slate-700 space-y-1"><li>• Termos ilimitados durante o período</li><li>• Até 15 fotos e 2 vídeos por orçamento</li><li>• Renovação por Pix quando vencer</li></ul>
+                    </div>
+                </div>
+                <button onclick="showAuth('register')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl cursor-pointer">Começar grátis agora</button>
+            </section>
+
+            <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 space-y-3">
+                <h2 class="text-xl font-black text-slate-900">Perguntas frequentes</h2>
+                <details class="border border-slate-200 rounded-xl p-3"><summary class="font-bold text-sm cursor-pointer">O cliente precisa instalar aplicativo?</summary><p class="text-sm text-slate-700 mt-2">Não. Ele abre o link no celular, lê o orçamento e registra o aceite.</p></details>
+                <details class="border border-slate-200 rounded-xl p-3"><summary class="font-bold text-sm cursor-pointer">A assinatura vale como certificado digital?</summary><p class="text-sm text-slate-700 mt-2">Não. Ela registra o aceite do cliente ao serviço, valor e garantia combinados, com nome e data. Não substitui certificado digital nem orientação jurídica.</p></details>
+                <details class="border border-slate-200 rounded-xl p-3"><summary class="font-bold text-sm cursor-pointer">Quem presta a garantia?</summary><p class="text-sm text-slate-700 mt-2">O profissional que fez o serviço, pelo prazo que ele escrever no documento. O ZapGarantia registra o combinado.</p></details>
+                <details class="border border-slate-200 rounded-xl p-3"><summary class="font-bold text-sm cursor-pointer">Como pago o PRO?</summary><p class="text-sm text-slate-700 mt-2">Por Pix, R$ 18 por 30 dias, dentro do app. Quando vencer, você renova se quiser continuar ilimitado.</p></details>
+                <details class="border border-slate-200 rounded-xl p-3"><summary class="font-bold text-sm cursor-pointer">Sou loja. Como funciona?</summary><p class="text-sm text-slate-700 mt-2">A conta de Loja é uma vitrine: perfil com foto, capa, descrição e produtos, com contato pelo WhatsApp. Não há venda com cartão dentro do app.</p></details>
+            </section>
+
+            <footer class="text-center text-xs text-slate-600 space-y-2 pb-4">
+                <p><a href="/termos/" class="underline font-semibold">Termos de Uso</a> • <a href="/privacidade/" class="underline font-semibold">Privacidade</a></p>
+                <p>Suporte: <a href="mailto:contato@alibr.com.br" class="underline font-semibold">contato@alibr.com.br</a> • WhatsApp <a href="https://wa.me/5511949885063" target="_blank" rel="noopener" class="underline font-semibold">(11) 94988-5063</a></p>
+                <p>ZapGarantia — orçamento com aceite do cliente e termo de garantia registrado.</p>
+            </footer>
+        </div>
 
         <!-- TELA DE AUTENTICAÇÃO -->
         <div id="view-recovery" class="hidden space-y-5">
@@ -167,12 +237,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             </div>
         </div>
 
-        <div id="view-auth" class="space-y-5">
+        <div id="view-auth" class="hidden space-y-5">
             <p id="refBanner" class="hidden text-center text-sm font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5"></p>
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
                 <div class="text-center space-y-1">
                     <h1 class="text-xl font-bold text-slate-900">Entrar no ZapGarantia</h1>
-                    <p class="text-xs text-slate-700">Profissional ou Cliente. Faça login ou crie sua conta. Profissional emite termos de garantia. Cliente pede orçamentos e avalia.</p>
+                    <p class="text-xs text-slate-700">Profissional, cliente ou loja. Faça login ou crie sua conta. Profissional emite termos de garantia, cliente pede orçamentos e loja monta sua vitrine.</p>
                 </div>
 
                 <div class="flex border-b border-slate-200">
@@ -190,7 +260,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         <input type="password" id="loginPassword" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none">
                     </div>
                     <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm transition cursor-pointer">Entrar na Conta</button>
-                    <button type="button" onclick="forgotPassword()" class="w-full text-xs font-bold text-blue-700 underline pt-1 cursor-pointer">Esqueci minha senha</button>
+                    <button type="button" id="btnForgotPassword" onclick="forgotPassword()" class="w-full text-xs font-bold text-blue-700 underline pt-1 cursor-pointer">Esqueci minha senha</button>
+                    <p class="text-center text-xs text-slate-600 pt-1"><a href="/termos/" class="underline">Termos de Uso</a> • <a href="/privacidade/" class="underline">Privacidade</a></p>
                 </form>
 
                 <form id="registerForm" class="space-y-3 hidden" onsubmit="handleRegister(event)">
@@ -203,7 +274,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         </div>
                         <!-- SÓ ACRESCENTADO: conta de Loja - a loja cria o próprio perfil, com foto, capa e descrição, igual profissional e contratante -->
                         <div class="mt-2">
-                            <button type="button" id="btnTipoLoja" onclick="setTipoConta('store')" class="w-full py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer">🏪 Sou Loja<br><span class="font-normal text-slate-600">Quero vender material / produtos - meu perfil aparece com botão Comprar</span></button>
+                            <button type="button" id="btnTipoLoja" onclick="setTipoConta('store')" class="w-full py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer">🏪 Sou Loja<br><span class="font-normal text-slate-600">Vitrine da minha loja - perfil com produtos e contato no WhatsApp</span></button>
                         </div>
                         <p id="tipoContaAjuda" class="text-xs text-slate-600 mt-1">Profissional: cria orçamentos, posta serviços, recebe pedidos. Cliente: pede orçamentos, vê seus orçamentos e avalia.</p>
                     </div>
@@ -223,6 +294,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         <label class="block text-xs font-semibold text-slate-800 uppercase mb-1">Senha</label>
                         <input type="password" id="regPassword" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none">
                     </div>
+                    <label class="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" id="regAceiteTermos" required class="w-4 h-4 mt-0.5 shrink-0"><span>Li e aceito os <a href="/termos/" target="_blank" rel="noopener" class="underline font-semibold">Termos de Uso</a> e a <a href="/privacidade/" target="_blank" rel="noopener" class="underline font-semibold">Política de Privacidade</a>.</span></label>
                     <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm transition cursor-pointer">Criar Conta Gratuita</button>
                 </form>
             </div>
@@ -360,9 +432,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     </button>
                 </div>
                 
-                <div id="planBanner" class="bg-blue-50 border border-blue-100 p-3.5 rounded-xl flex items-center justify-between">
+                <div id="planBanner" style="display:none" class="bg-blue-50 border border-blue-100 p-3.5 rounded-xl flex items-center justify-between">
                     <div>
-                        <p id="planBannerText" class="text-xs font-bold text-blue-900">Plano Gratuito: 2 termos, 1 foto e 1 vídeo</p>
+                        <p id="planBannerText" class="text-xs font-bold text-blue-900">Carregando seu plano...</p>
                     </div>
                     <button id="planBannerBtn" onclick="showUpgradeModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition shrink-0 cursor-pointer">
                         Assinar PRO Pix R$ 18
@@ -458,7 +530,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             </div>
 
             <div class="space-y-3">
-                <h2 class="text-xs font-bold text-slate-600 uppercase tracking-wider px-1">Meus Registos</h2>
+                <h2 class="text-xs font-bold text-slate-600 uppercase tracking-wider px-1">Meus registros</h2>
                 <div id="contractsListContainer" class="space-y-2.5"></div>
             </div>
 
@@ -663,13 +735,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <p class="text-xs text-slate-600">Muda o nome no topo, no título da aba e a cor dos botões principais. Para voltar ao original, coloque nome ZapGarantia e cor #2563eb.</p>
                 </div>
                 <div id="adminPaneAvaliacoes" class="hidden space-y-3">
-                    <p class="text-xs font-bold uppercase text-slate-700">Avaliações - dar / tirar estrelas de qualquer usuário</p>
-                    <div><label class="block text-xs font-semibold mb-1">Escolha o profissional</label><select id="admAvalUser" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select></div>
-                    <div><label class="block text-xs font-semibold mb-1">Nota</label><div class="flex gap-1 text-3xl"><button onclick="adminAvalNota(1)" id="admEst1" class="bg-transparent border-0 cursor-pointer">☆</button><button onclick="adminAvalNota(2)" id="admEst2" class="bg-transparent border-0 cursor-pointer">☆</button><button onclick="adminAvalNota(3)" id="admEst3" class="bg-transparent border-0 cursor-pointer">☆</button><button onclick="adminAvalNota(4)" id="admEst4" class="bg-transparent border-0 cursor-pointer">☆</button><button onclick="adminAvalNota(5)" id="admEst5" class="bg-transparent border-0 cursor-pointer">☆</button><span id="admAvalNotaTxt" class="text-xs text-slate-700 ml-2 self-center"></span></div></div>
-                    <input id="admAvalNome" placeholder="Nome de quem avaliou (ex.: Cliente teste)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
-                    <textarea id="admAvalComent" rows="2" placeholder="Comentário (opcional)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
-                    <button onclick="adminAdicionarAvaliacao()" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Adicionar avaliação - aumentar nota</button>
-                    <p class="text-xs text-slate-600">Para diminuir a nota de um usuário, apague uma avaliação de 5 estrelas dele na lista abaixo. A média recalcula sozinha.</p>
+                    <p class="text-xs font-bold uppercase text-slate-700">Avaliações — somente moderação</p>
+                    <p class="text-xs text-slate-600">O admin não cria avaliação nem altera estrelas. Aqui só é possível excluir avaliação abusiva, falsa ou ofensiva. A nota de cada profissional vem apenas das avaliações reais dos clientes.</p>
                     <div id="admAvalLista" class="space-y-2"></div>
                 </div>
                 <div id="adminPaneLojas" class="hidden space-y-3">
@@ -746,7 +813,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         <div id="view-creator" class="hidden space-y-5">
             <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80">
                 <div class="flex justify-between items-center mb-5">
-                    <div><h1 class="text-xl font-bold text-slate-900">Gerar Termo de Serviço</h1><p class="text-xs text-emerald-700 font-semibold">versão 30 · perfil estilo rede social</p></div>
+                    <div><h1 class="text-xl font-bold text-slate-900">Gerar Termo de Serviço</h1><p class="text-xs text-emerald-700 font-semibold">Preencha os dados do serviço e gere o documento para o cliente assinar.</p></div>
                     <button onclick="goHome()" class="text-xs text-slate-600 font-medium cursor-pointer">Voltar</button>
                 </div>
                 <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 space-y-2">
@@ -842,6 +909,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         <p><strong class="text-slate-700">Garantia:</strong> <span id="docWarrantyPeriod">-</span></p>
                     </div>
 
+
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1">
+                        <span class="font-bold text-slate-800 block uppercase text-xs">Termo de garantia</span>
+                        <p class="text-slate-700"><b>Cobertura:</b> defeitos de execução do serviço descrito neste documento, dentro do prazo de garantia indicado acima, contado da entrega do serviço.</p>
+                        <p class="text-slate-700"><b>Não cobre:</b> mau uso, acidentes, alterações feitas por terceiros, desgaste natural e problemas em materiais ou instalações que não fizeram parte deste serviço.</p>
+                        <p class="text-slate-700"><b>Como acionar:</b> o cliente deve falar com o profissional pelo WhatsApp indicado neste documento, descrevendo o problema. O profissional avalia o caso e, sendo defeito coberto, corrige sem custo de mão de obra dentro do prazo combinado entre as partes.</p>
+                        <p class="text-slate-700">A garantia é prestada pelo profissional emitente. O ZapGarantia apenas registra o orçamento, o aceite do cliente e este termo.</p>
+                    </div>
                     <div id="docMaterialsWrap" class="hidden bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1">
                         <span class="font-bold text-slate-800 block uppercase text-xs">Materiais necessários <span id="docMaterialsCat" class="text-blue-700"></span></span>
                         <ul id="docMaterialsList" class="list-disc pl-5 text-sm text-slate-800"></ul>
@@ -1050,6 +1125,45 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         const contractsCache = {};
         // PRO vale enquanto não vencer (sem data = sem vencimento)
         function proActive(p) { return !!p && p.plan === 'pro' && (!p.pro_until || new Date(p.pro_until) > new Date()); }
+        // Fonte única dos planos no front. Limites reais podem ser ajustados pelo
+        // admin (app_settings) ou por usuário (RPC my_limits); a exibição usa
+        // sempre estes valores resolvidos, nunca textos soltos nas telas.
+        const PLANOS = {
+            gratis: { termos: 2, fotos: 1, videos: 1 },
+            pro: { preco: 18, dias: 30, fotos: 15, videos: 2 }
+        };
+        function limitesDoPlano(pro) {
+            const base = pro ? PLANOS.pro : PLANOS.gratis;
+            const cfg = (typeof appSettings !== 'undefined' && appSettings) ? appSettings : {};
+            const fotos = pro ? (cfg.pro_photos ?? base.fotos) : (cfg.free_photos ?? base.fotos);
+            const videos = pro ? (cfg.pro_videos ?? base.videos) : (cfg.free_videos ?? base.videos);
+            return { fotos: Number(fotos), videos: Number(videos) };
+        }
+        function renderPlanBanner() {
+            const banner = document.getElementById('planBanner');
+            const texto = document.getElementById('planBannerText');
+            const btn = document.getElementById('planBannerBtn');
+            const badge = document.getElementById('headerPlanBadge');
+            if (!banner || !userProfile) return; // não mostra cobrança antes de carregar o plano
+            const pixOff = (typeof appSettings !== 'undefined' && appSettings && appSettings.pix_enabled === false);
+            if (proActive(userProfile)) {
+                const lim = limitesDoPlano(true);
+                if (badge) { badge.textContent = userProfile.pro_until ? `PRO até ${fmtDate(userProfile.pro_until)}` : 'Plano PRO'; badge.style.display = ''; }
+                if (!userProfile.pro_until || pixOff) { banner.style.display = 'none'; return; }
+                texto.textContent = `PRO ativo até ${fmtDate(userProfile.pro_until)}: termos ilimitados, ${lim.fotos} fotos e ${lim.videos} vídeos por termo`;
+                btn.textContent = `Renovar Pix R$ ${PLANOS.pro.preco}`;
+                banner.style.display = '';
+            } else {
+                const lim = limitesDoPlano(false);
+                if (badge) { badge.textContent = 'Plano Gratuito'; badge.style.display = ''; }
+                if (pixOff) { banner.style.display = 'none'; return; }
+                texto.textContent = userProfile.plan === 'pro'
+                    ? `Seu PRO venceu. Renove para voltar a ter termos ilimitados, ${PLANOS.pro.fotos} fotos e ${PLANOS.pro.videos} vídeos`
+                    : `Plano Gratuito: ${PLANOS.gratis.termos} termos, ${lim.fotos} foto(s) e ${lim.videos} vídeo(s) por orçamento`;
+                btn.textContent = userProfile.plan === 'pro' ? `Renovar Pix R$ ${PLANOS.pro.preco}` : `Assinar PRO Pix R$ ${PLANOS.pro.preco}`;
+                banner.style.display = '';
+            }
+        }
         function fmtDate(d) { return new Date(d).toLocaleDateString('pt-BR'); }
         let pixPoll = null;
 
@@ -1057,26 +1171,32 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const { data: { session } } = await _supabase.auth.getSession();
             if (session) {
                 currentUser = session.user;
+                document.getElementById('view-landing').classList.add('hidden');
                 document.getElementById('view-auth').classList.add('hidden');
                 document.getElementById('headerUserArea').classList.remove('hidden');
                 loadDashboard();
             } else {
-                document.getElementById('view-auth').classList.remove('hidden');
+                currentUser = null;
+                document.getElementById('view-auth').classList.add('hidden');
+                document.getElementById('view-landing').classList.remove('hidden');
                 document.getElementById('headerUserArea').classList.add('hidden');
             }
         }
 
         async function forgotPassword() {
-            let email = (document.getElementById('loginEmail').value || '').trim();
-            if (!email) email = (prompt('Digite o e-mail da sua conta:') || '').trim();
-            if (!email) return;
+            const email = (document.getElementById('loginEmail').value || '').trim();
+            if (!email) {
+                alert('Digite seu e-mail no campo acima e toque de novo em "Esqueci minha senha".');
+                document.getElementById('loginEmail').focus();
+                return;
+            }
             const { error } = await _supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
             if (error) { alert('Não foi possível enviar o e-mail: ' + error.message); return; }
             alert('Se esse e-mail tiver conta, enviamos um link para criar uma nova senha. Confira também a caixa de spam.');
         }
 
         function showRecovery() {
-            ['view-auth', 'view-dashboard', 'view-creator', 'view-document', 'view-admin'].forEach(id => {
+            ['view-landing', 'view-auth', 'view-dashboard', 'view-creator', 'view-document', 'view-admin', 'view-cliente', 'view-profissoes'].forEach(id => {
                 const el = document.getElementById(id); if (el) el.classList.add('hidden');
             });
             document.getElementById('headerUserArea').classList.add('hidden');
@@ -1097,6 +1217,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             history.replaceState(null, '', location.pathname);
             await _supabase.auth.signOut();
             location.reload();
+        }
+
+        function showAuth(tab) {
+            document.getElementById('view-landing').classList.add('hidden');
+            document.getElementById('view-profissoes').classList.add('hidden');
+            document.getElementById('view-auth').classList.remove('hidden');
+            switchAuthTab(tab || 'login');
+            window.scrollTo({ top: 0 });
         }
 
         function switchAuthTab(tab) {
@@ -1123,7 +1251,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             // SÓ ACRESCENTADO: botão da Loja
             if(bL) bL.className = tipo === 'store' ? "w-full py-3 rounded-xl border-2 border-orange-500 bg-orange-50 text-orange-800 font-bold text-xs cursor-pointer" : "w-full py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs cursor-pointer";
             const ajuda = document.getElementById('tipoContaAjuda');
-            if(ajuda) ajuda.textContent = tipo === 'client' ? 'Cliente: você vai pedir orçamentos, acompanhar seus pedidos e avaliar profissionais. Não aparece como profissional.' : tipo === 'store' ? 'Loja: você cria seu perfil com foto, capa e descrição, posta produtos, e seu cartão aparece com botão Comprar. Aparece no Perto de você.' : 'Profissional: cria orçamentos, posta serviços, recebe pedidos. Aparece na busca para clientes.';
+            if(ajuda) ajuda.textContent = tipo === 'client' ? 'Cliente: você vai pedir orçamentos, acompanhar seus pedidos e avaliar profissionais. Não aparece como profissional.' : tipo === 'store' ? 'Loja: você cria sua vitrine com foto, capa, descrição e produtos. O cliente fala com você pelo WhatsApp; não há venda com cartão dentro do app. Aparece no Perto de você.' : 'Profissional: cria orçamentos, posta serviços, recebe pedidos. Aparece na busca para clientes.';
         }
         function ehCliente(perfil, authUser){
             if(perfil && (perfil.user_type === 'client' || perfil.role === 'client' || perfil.account_type === 'client')) return true;
@@ -1171,12 +1299,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const password = document.getElementById('regPassword').value;
 
             // NOVO: conta de cliente ou profissional - o perfil é criado automaticamente no banco (trigger) a partir destes dados.
+            const aceite = document.getElementById('regAceiteTermos');
+            if (!aceite || !aceite.checked) { alert('Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.'); return; }
             const tipoConta = document.getElementById('regTipoConta') ? document.getElementById('regTipoConta').value : 'professional';
-            const { data, error } = await _supabase.auth.signUp({ email, password, options: { data: { full_name: name, whatsapp, ref_code: storedRef(), user_type: tipoConta, role: tipoConta, account_type: tipoConta } } });
+            const { data, error } = await _supabase.auth.signUp({ email, password, options: { data: { full_name: name, whatsapp, ref_code: storedRef(), user_type: tipoConta, role: tipoConta, account_type: tipoConta, terms_version: '2026-12-22', terms_accepted_at: new Date().toISOString() } } });
             if (error) { alert('Erro no registo: ' + error.message); return; }
 
             if (data.user) {
-                const _tipo = document.getElementById('regTipoConta') ? document.getElementById('regTipoConta').value : 'professional'; alert(_tipo === 'client' ? 'Conta de Cliente criada com sucesso! Faça login para pedir orçamentos e avaliar profissionais.' : _tipo === 'store' ? 'Conta de Loja criada com sucesso! Faça login, complete seu perfil com foto, capa e descrição, e seu cartão vai aparecer com botão Comprar.' : 'Conta criada com sucesso! Faça login e toque em "Baixar o app no celular" para instalar.');
+                const _tipo = document.getElementById('regTipoConta') ? document.getElementById('regTipoConta').value : 'professional'; alert(_tipo === 'client' ? 'Conta de Cliente criada com sucesso! Faça login para pedir orçamentos e avaliar profissionais.' : _tipo === 'store' ? 'Conta de Loja criada com sucesso! Faça login e complete sua vitrine com foto, capa, descrição e produtos. O contato dos clientes é pelo seu WhatsApp.' : 'Conta criada com sucesso! Faça login e toque em "Baixar o app no celular" para instalar.');
                 switchAuthTab('login');
             }
         }
@@ -1259,18 +1389,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 if (profile.blocked) { alert('Sua conta está bloqueada. Fale com o suporte.'); await _supabase.auth.signOut(); location.reload(); return; }
                 if (profile.is_admin) document.getElementById('adminButtonWrapper').classList.remove('hidden');
                 document.getElementById('welcomeUser').textContent = `Olá, ${profile.full_name}`;
-                if (proActive(profile)) {
-                    document.getElementById('headerPlanBadge').textContent = profile.pro_until ? `PRO até ${fmtDate(profile.pro_until)}` : 'Plano PRO';
-                    if (profile.pro_until) {
-                        document.getElementById('planBannerText').textContent = `PRO ativo até ${fmtDate(profile.pro_until)}: 15 fotos e 2 vídeos por termo`;
-                        document.getElementById('planBannerBtn').textContent = 'Renovar Pix R$ 18';
-                    } else {
-                        document.getElementById('planBanner').style.display = 'none';
-                    }
-                } else if (profile.plan === 'pro') {
-                    document.getElementById('planBannerText').textContent = 'Seu PRO venceu. Renove para voltar a usar 15 fotos e 2 vídeos';
-                    document.getElementById('planBannerBtn').textContent = 'Renovar Pix R$ 18';
-                }
+                renderPlanBanner();
+                carregarPedidosOrcamento();
             }
 
             const { data: contracts } = await _supabase.from('contracts').select('*').eq('professional_id', currentUser.id);
@@ -1278,7 +1398,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             container.innerHTML = '';
 
             if (!contracts || contracts.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-600 text-center py-4">Nenhum serviço registado.</p>`;
+                container.innerHTML = `<p class="text-xs text-slate-600 text-center py-4">Nenhum serviço registrado.</p>`;
                 return;
             }
 
@@ -1619,7 +1739,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const on = k => appSettings[k] !== false;
             document.getElementById('btnCatalog').classList.toggle('hidden', !on('catalog_enabled'));
             document.getElementById('btnReferral').classList.toggle('hidden', !on('referral_enabled'));
-            if (!on('pix_enabled')) document.getElementById('planBanner').style.display = 'none';
+            renderPlanBanner();
             const l = mediaLimits();
             document.getElementById('mediaVideoWrap').classList.toggle('hidden', l.videos < 1);
             document.getElementById('mediaVideoLinkWrap').classList.toggle('hidden', userLimits ? !userLimits.video_link : !on('video_link_enabled'));
@@ -1628,7 +1748,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         function mediaLimits() {
             if (userLimits) return { photos: userLimits.photos, videos: userLimits.videos, pro: !!userLimits.pro };
-            return proActive(userProfile) ? { photos: 15, videos: 2, pro: true } : { photos: 1, videos: 1, pro: false };
+            const pro = proActive(userProfile); const lim = limitesDoPlano(pro);
+            return { photos: lim.fotos, videos: lim.videos, pro };
         }
         function updateMediaHint() {
             const l = mediaLimits();
@@ -1795,10 +1916,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 ${sw('setReferral', 'Programa de indicação', 'referral_enabled')}
                 <p class="font-bold text-xs uppercase text-slate-700 pt-1">Limites por orçamento</p>
                 <div class="grid grid-cols-2 gap-2">
-                    ${nm('setFreePhotos', 'Gratuito: fotos', d.free_photos ?? 1, 50)}
-                    ${nm('setFreeVideos', 'Gratuito: vídeos', d.free_videos ?? 1, 20)}
-                    ${nm('setProPhotos', 'PRO: fotos', d.pro_photos ?? 15, 50)}
-                    ${nm('setProVideos', 'PRO: vídeos', d.pro_videos ?? 2, 20)}
+                    ${nm('setFreePhotos', 'Gratuito: fotos', d.free_photos ?? PLANOS.gratis.fotos, 50)}
+                    ${nm('setFreeVideos', 'Gratuito: vídeos', d.free_videos ?? PLANOS.gratis.videos, 20)}
+                    ${nm('setProPhotos', 'PRO: fotos', d.pro_photos ?? PLANOS.pro.fotos, 50)}
+                    ${nm('setProVideos', 'PRO: vídeos', d.pro_videos ?? PLANOS.pro.videos, 20)}
                 </div>
                 <p class="font-bold text-xs uppercase text-slate-700 pt-1">Pontos por indicação</p>
                 <div class="grid grid-cols-3 gap-2">
@@ -3039,8 +3160,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
 
         function atualizarBotaoSair(){
-            // Só o admin vê o botão Sair. Para todo mundo o botão fica escondido.
-            const mostrar = !!(typeof userProfile !== 'undefined' && userProfile && userProfile.is_admin);
+            // Todo usuário logado pode sair (importante em aparelho compartilhado).
+            const mostrar = !!(typeof currentUser !== 'undefined' && currentUser);
             ['btnSairHeader','btnSairCliente'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = mostrar ? '' : 'none'; });
         }
 
@@ -3053,6 +3174,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             document.getElementById('view-myprofile').classList.add('hidden');
             document.getElementById('view-myprofile-cliente').classList.add('hidden');
             document.getElementById('view-document').classList.add('hidden');
+            document.getElementById('view-profissoes').classList.add('hidden');
+            document.getElementById('view-cliente').classList.add('hidden');
             initApp();
         }
 
@@ -3155,8 +3278,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             }catch(e){ if(mediaEl) mediaEl.textContent = 'Não foi possível carregar as avaliações.'; }
         }
         async function enviarAvaliacao(){
-            if(!avaliacaoProfId && currentUser) avaliacaoProfId = currentUser.id;
             if(!avaliacaoProfId){ alert('Não foi possível identificar o profissional.'); return; }
+            if(currentUser && avaliacaoProfId === currentUser.id){ alert('Você não pode avaliar a si mesmo. Avaliações devem vir dos seus clientes.'); return; }
             if(!avaliacaoNota){ alert('Escolha de 1 a 5 estrelas.'); return; }
             const nome = (document.getElementById('avaliacaoNome')?.value || '').trim();
             if(!nome){ alert('Digite seu nome.'); return; }
@@ -3173,7 +3296,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
 
         // ---------- PAINEL ADMIN TOTAL - Marca, Avaliações, Recursos, Catálogo por usuário ----------
-        let admAvalNotaSel = 0;
         let adminConfig = {};
         const RECURSOS_LISTA = [
             { key: 'feat_catalog', label: 'Catálogo', desc: 'Mostra o bloco de 2 produtos e a aba Catálogo' },
@@ -3263,48 +3385,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const av = document.getElementById('avaliacaoBox'); if(av && avalOff) av.style.display = 'none';
             const pdfBtn = document.getElementById('btnPdf'); if(pdfBtn && pdfOff) pdfBtn.style.display = 'none';
         }
-        function adminAvalNota(n){
-            admAvalNotaSel = n;
-            for(let i=1;i<=5;i++){ const b = document.getElementById('admEst'+i); if(b) b.textContent = i <= n ? '⭐' : '☆'; }
-            document.getElementById('admAvalNotaTxt').textContent = n + ' de 5';
-        }
         async function adminCarregarAvaliacoes(){
-            const sel = document.getElementById('admAvalUser');
-            sel.innerHTML = adminUsers.map(u => '<option value="' + u.id + '">' + esc(u.full_name||u.email) + ' - ' + esc(u.email) + '</option>').join('');
             const { data } = await _supabase.from('professional_reviews').select('*').order('created_at', { ascending: false }).limit(50);
             const lista = data || [];
             document.getElementById('admAvalLista').innerHTML = lista.length ? lista.map(r => {
                 const dono = adminUsers.find(u => u.id === r.professional_id);
-                return '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"><div class="flex justify-between"><b>' + esc(dono ? dono.full_name : 'Profissional') + '</b><span>' + '⭐'.repeat(r.rating||0) + '</span></div><p>De: ' + esc(r.client_name||'') + ' • ' + (r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '') + '</p>' + (r.comment ? '<p class="text-slate-700">' + esc(r.comment) + '</p>' : '') + '<div class="flex gap-2"><button onclick="adminAumentarEstrela(\'' + r.id + '\',' + (r.rating||0) + ')" class="flex-1 py-1.5 bg-emerald-100 text-emerald-900 font-bold rounded-lg cursor-pointer">+ 1 estrela</button><button onclick="adminDiminuirEstrela(\'' + r.id + '\',' + (r.rating||0) + ')" class="flex-1 py-1.5 bg-amber-100 text-amber-900 font-bold rounded-lg cursor-pointer">- 1 estrela</button><button onclick="adminExcluirAvaliacao(\'' + r.id + '\')" class="flex-1 py-1.5 bg-red-100 text-red-700 font-bold rounded-lg cursor-pointer">Excluir</button></div></div>';
+                return '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"><div class="flex justify-between"><b>' + esc(dono ? dono.full_name : 'Profissional') + '</b><span>' + '⭐'.repeat(Math.max(0, Math.min(5, r.rating||0))) + '</span></div><p>De: ' + esc(r.client_name||'') + ' • ' + (r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '') + '</p>' + (r.comment ? '<p class="text-slate-700">' + esc(r.comment) + '</p>' : '') + '<div class="flex gap-2"><button onclick="adminExcluirAvaliacao(\'' + esc(r.id) + '\')" class="flex-1 py-1.5 bg-red-100 text-red-700 font-bold rounded-lg cursor-pointer">Excluir (moderação)</button></div></div>';
             }).join('') : '<p class="text-xs text-slate-600 text-center py-3">Nenhuma avaliação ainda.</p>';
         }
-        async function adminAdicionarAvaliacao(){
-            const profId = document.getElementById('admAvalUser').value;
-            if(!admAvalNotaSel){ alert('Escolha de 1 a 5 estrelas.'); return; }
-            const nome = (document.getElementById('admAvalNome').value||'').trim();
-            if(!nome){ alert('Digite o nome de quem avaliou.'); return; }
-            const coment = (document.getElementById('admAvalComent').value||'').trim();
-            const { error } = await _supabase.from('professional_reviews').insert([{ professional_id: profId, client_name: nome, rating: admAvalNotaSel, comment: coment || null }]);
-            if(error){ alert('Não foi possível adicionar: ' + error.message); return; }
-            alert('Avaliação adicionada! A média desse profissional já subiu.');
-            admAvalNotaSel = 0; for(let i=1;i<=5;i++){ const b = document.getElementById('admEst'+i); if(b) b.textContent = '☆'; }
-            document.getElementById('admAvalNotaTxt').textContent = '';
-            adminCarregarAvaliacoes();
-            if(avaliacaoProfId === profId) carregarAvaliacoes(profId);
-        }
         async function adminExcluirAvaliacao(id){
-            if(!confirm('Excluir esta avaliação? A média vai recalcular.')) return;
+            if(!confirm('Excluir esta avaliação por moderação (abusiva, falsa ou ofensiva)?')) return;
             await _supabase.from('professional_reviews').delete().eq('id', id);
-            adminCarregarAvaliacoes();
-        }
-        async function adminAumentarEstrela(id, atual){
-            if(atual >= 5){ alert('Já está com 5 estrelas, o máximo.'); return; }
-            await _supabase.from('professional_reviews').update({ rating: atual + 1 }).eq('id', id);
-            adminCarregarAvaliacoes();
-        }
-        async function adminDiminuirEstrela(id, atual){
-            if(atual <= 1){ if(confirm('Está com 1 estrela. Quer excluir esta avaliação para baixar a média?')) await _supabase.from('professional_reviews').delete().eq('id', id); adminCarregarAvaliacoes(); return; }
-            await _supabase.from('professional_reviews').update({ rating: atual - 1 }).eq('id', id);
             adminCarregarAvaliacoes();
         }
         async function adminToggleCatalogUsuario(userId){
@@ -3316,7 +3407,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
         function adminAbrirAvaliacoesUsuario(userId){
             adminTab('avaliacoes');
-            setTimeout(() => { const s = document.getElementById('admAvalUser'); if(s) s.value = userId; }, 300);
         }
 
 
@@ -3337,11 +3427,24 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 renderProfissoesMenu();
             }catch(e){ renderProfissoesMenu(); }
         }
+        function nomeProfissaoExibicao(nome){
+            const n = String(nome || '').trim();
+            if (/^corretor de imoveis$/i.test(n)) return 'Corretor de imóveis';
+            return n;
+        }
+        function profissoesSemDuplicar(lista){
+            const vistos = new Set();
+            return (lista || []).filter(p => {
+                const chave = String(p.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+                if (!chave || vistos.has(chave)) return false;
+                vistos.add(chave); return true;
+            });
+        }
         function renderProfissoesMenu(){
             const box = document.getElementById('listaProfissoesMenu'); if(!box) return;
             const q = (profissaoFiltro||'').toLowerCase();
-            const lista = profissoesLista.filter(p => !q || (p.name||'').toLowerCase().includes(q));
-            box.innerHTML = lista.length ? lista.map(p => '<button onclick="abrirProfissao(\'' + esc(p.name) + '\')" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left cursor-pointer"><span class="text-xl block">' + esc(p.icon||'🔧') + '</span><span class="font-bold text-sm block mt-1">' + esc(p.name) + '</span><span class="text-xs text-blue-700 font-semibold">Ver profissionais →</span></button>').join('') : '<p class="text-xs text-slate-600 col-span-2 text-center py-3">Nenhuma profissão. Adicione no Painel Admin > Profissões.</p>';
+            const lista = profissoesSemDuplicar(profissoesLista).filter(p => !q || (p.name||'').toLowerCase().includes(q));
+            box.innerHTML = lista.length ? lista.map(p => '<button onclick="abrirProfissao(\'' + esc(p.name) + '\')" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left cursor-pointer"><span class="text-xl block">' + esc(p.icon||'🔧') + '</span><span class="font-bold text-sm block mt-1">' + esc(nomeProfissaoExibicao(p.name)) + '</span><span class="text-xs text-blue-700 font-semibold">Ver profissionais →</span></button>').join('') : '<p class="text-xs text-slate-600 col-span-2 text-center py-3">Nenhuma profissão. Adicione no Painel Admin > Profissões.</p>';
         }
         function filtrarProfissoesMenu(){ profissaoFiltro = document.getElementById('buscaProfissao').value || ''; renderProfissoesMenu(); }
         function toggleMenuProfissoes(e){ if(e) e.stopPropagation(); const m = document.getElementById('menuProfissoes'); m.classList.toggle('hidden'); if(!m.classList.contains('hidden')) carregarProfissoesMenu(); }
@@ -3349,7 +3452,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         document.addEventListener('click', (e) => { const m = document.getElementById('menuProfissoes'); if(m && !m.classList.contains('hidden') && !m.contains(e.target)) m.classList.add('hidden'); });
         async function abrirProfissao(nome){
             fecharMenuProfissoes();
-            ['view-dashboard','view-creator','view-document','view-admin','view-catalog','view-referral','view-myprofile'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.add('hidden'); });
+            ['view-landing','view-auth','view-cliente','view-myprofile-cliente','view-dashboard','view-creator','view-document','view-admin','view-catalog','view-referral','view-myprofile'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.add('hidden'); });
+            window.scrollTo({ top: 0 });
             document.getElementById('view-profissoes').classList.remove('hidden');
             document.getElementById('tituloProfissao').textContent = nome;
             document.getElementById('subtituloProfissao').textContent = 'Profissionais de ' + nome + ' no ZapGarantia.';
@@ -3358,18 +3462,19 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const { data } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profession', nome).eq('profile_public', true).order('full_name');
             const lista = (data||[]).filter(u => !u.profile_hidden);
             if(!lista.length){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-4 bg-white border rounded-xl p-4">Ainda não tem profissional de ' + esc(nome) + ' com perfil público.<br>Se você é ' + esc(nome) + ', vá em Meu perfil público, escolha sua profissão e ligue Mostrar meu perfil para todos.</p>'; return; }
-            box.innerHTML = lista.map(u => '<div class="bg-white border border-slate-200 rounded-2xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png') + '" class="w-14 h-14 rounded-full object-cover bg-slate-100"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name||'Profissional') + '</p><p class="text-xs text-slate-600 truncate">' + esc(u.city||'') + ' • ' + esc(u.profession||'') + '</p><p class="text-xs text-slate-700 line-clamp-2">' + esc(u.bio||'') + '</p></div><button onclick="abrirPerfilProfissional(\'' + esc(u.id) + '\')" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Ver perfil</button></div>').join('');
+            box.innerHTML = lista.map(u => '<div class="bg-white border border-slate-200 rounded-2xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png') + '" class="w-14 h-14 rounded-full object-cover bg-slate-100"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name||'Profissional') + '</p><p class="text-xs text-slate-600 truncate">' + esc(u.city||'') + ' • ' + esc(u.profession||'') + '</p><p class="text-xs text-slate-700 line-clamp-2">' + esc(u.bio||'') + '</p></div><a href="perfil.html?u=' + encodeURIComponent(u.id) + '" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a></div>').join('');
         }
         async function verTodosProfissionais(){
             fecharMenuProfissoes();
-            ['view-dashboard','view-creator','view-document','view-admin','view-catalog','view-referral','view-myprofile'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.add('hidden'); });
+            ['view-landing','view-auth','view-cliente','view-myprofile-cliente','view-dashboard','view-creator','view-document','view-admin','view-catalog','view-referral','view-myprofile'].forEach(id => { const el = document.getElementById(id); if(el) el.classList.add('hidden'); });
+            window.scrollTo({ top: 0 });
             document.getElementById('view-profissoes').classList.remove('hidden');
             document.getElementById('tituloProfissao').textContent = 'Todos os profissionais';
             document.getElementById('subtituloProfissao').textContent = 'Todos com perfil público.';
             const box = document.getElementById('listaProfissionais'); box.innerHTML = '<p class="text-xs text-slate-600 text-center py-4">Carregando...</p>';
             const { data } = await _supabase.from('profiles').select('id, full_name, city, bio, avatar_url, profession, profile_public, profile_hidden').eq('profile_public', true).order('full_name').limit(50);
             const lista = (data||[]).filter(u => !u.profile_hidden);
-            box.innerHTML = lista.length ? lista.map(u => '<div class="bg-white border border-slate-200 rounded-2xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png') + '" class="w-14 h-14 rounded-full object-cover bg-slate-100"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name||'Profissional') + '</p><p class="text-xs text-slate-600 truncate">' + esc(u.city||'') + ' • ' + esc(u.profession||'Profissional') + '</p><p class="text-xs text-slate-700 line-clamp-2">' + esc(u.bio||'') + '</p></div><button onclick="abrirPerfilProfissional(\'' + esc(u.id) + '\')" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Ver perfil</button></div>').join('') : '<p class="text-xs text-slate-600 text-center py-4">Nenhum profissional com perfil público ainda.</p>';
+            box.innerHTML = lista.length ? lista.map(u => '<div class="bg-white border border-slate-200 rounded-2xl p-3 flex gap-3 items-center"><img src="' + esc(/^https:\/\//i.test(u.avatar_url||'') ? u.avatar_url : 'icon-192.png') + '" class="w-14 h-14 rounded-full object-cover bg-slate-100"><div class="flex-1 min-w-0"><p class="font-bold text-sm truncate">' + esc(u.full_name||'Profissional') + '</p><p class="text-xs text-slate-600 truncate">' + esc(u.city||'') + ' • ' + esc(u.profession||'Profissional') + '</p><p class="text-xs text-slate-700 line-clamp-2">' + esc(u.bio||'') + '</p></div><a href="perfil.html?u=' + encodeURIComponent(u.id) + '" class="shrink-0 bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-lg">Ver perfil</a></div>').join('') : '<p class="text-xs text-slate-600 text-center py-4">Nenhum profissional com perfil público ainda.</p>';
         }
         function abrirPerfilProfissional(userId){
             const u = userProfile; // se for o próprio, abre o próprio perfil
