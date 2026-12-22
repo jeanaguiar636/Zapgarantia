@@ -111,10 +111,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const SB_URL = "https://gktfwlhvdnsezqcpjrpf.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdrdGZ3bGh2ZG5zZXpxY3BqcnBmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4MTk2MDgsImV4cCI6MjEwNzM5NTYwOH0.D2V2wuRVYi67AsOU6vLLt2lH5sV1oxWIwyU4iQJy9bo";
 // TROQUE pela URL do seu Worker R2
-const WORKER_URL = "https://SEU_WORKER.workers.dev";
+const WORKER_URL = "https://zapgarantia.bmlimp8.workers.dev"; // mesmo Worker do app principal (index.html)
 const R2_MEDIA = WORKER_URL + "/media";
 
 const supabase = createClient(SB_URL, SB_KEY);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 
 const TEMPLATES = {
   voo_atraso: { titulo: "Pedido de Indenização por Atraso de Voo", corpo: "À {{empresa}}, Eu, {{nome}}, CPF {{cpf}}, estive no voo {{protocolo}} com atraso superior a 4 horas, sem assistência material conforme Resolução ANAC 400, Art. 21. Solicito reembolso de {{valor}} e indenização por danos morais e materiais. Relato: {{relato}}. Anexo comprovantes." },
@@ -160,7 +162,7 @@ async function loadCasos(){
   }
   data.forEach(c=>{
     const d = document.createElement('div'); d.className = 'border rounded-lg p-3 text-xs flex justify-between items-center';
-    d.innerHTML = `<div><p class="font-bold">${c.categoria} - ${c.empresa||''}</p><p class="text-[11px] text-slate-600">${new Date(c.created_at).toLocaleString('pt-BR')} - ${c.status||'Pendente'}</p></div><a href="/r/${c.public_token}" target="_blank" class="text-blue-600 font-bold">Ver link</a>`;
+    d.innerHTML = `<div><p class="font-bold">${esc(c.categoria)} - ${esc(c.empresa||'')}</p><p class="text-[11px] text-slate-600">${new Date(c.created_at).toLocaleString('pt-BR')} - ${esc(c.status||'Pendente')}</p></div><a href="/r/?token=${encodeURIComponent(c.public_token||'')}" target="_blank" rel="noopener" class="text-blue-600 font-bold">Ver link</a>`;
     list.appendChild(d);
   });
 }
@@ -227,7 +229,7 @@ $('btnGerar').onclick = async ()=>{
   }
 
   $('peticaoTexto').textContent = `*** ${tpl.titulo} ***\n\n${texto}\n\n${uploadedKey ? 'Comprovante: ' + R2_MEDIA + '/' + uploadedKey : ''}\n\nGerado em ${new Date().toLocaleString('pt-BR')} via RESOLVE - ZapGarantia`;
-  $('linkPublico').innerHTML = `Link público: <a href="/r/${data.public_token}" target="_blank" class="underline">zapgarantia.alibr.com.br/r/${data.public_token}</a>`;
+  $('linkPublico').innerHTML = `Link público: <a href="/r/?token=${encodeURIComponent(data.public_token||'')}" target="_blank" rel="noopener" class="underline">zapgarantia.alibr.com.br/r/?token=${esc(data.public_token||'')}</a>`;
   $('resultado').classList.remove('hidden');
   $('resultado').scrollIntoView({behavior:'smooth'});
   await loadCasos();

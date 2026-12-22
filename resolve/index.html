@@ -143,7 +143,8 @@ input,select,textarea{color:#0f172a !important}
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const SB_URL = "https://gktfwlhvdnsezqcpjrpf.supabase.co";
 const SB_KEY = "sb_publishable_haJ8eg8OciGN6cK8GGg3ig_bGOKUAud";
-const supabase = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'sb-gktfwlhvdnsezqcpjrpf-auth-token' } });
+const supabase = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'sb-gktfwlhvdnsezqcpjrpf-auth-token' } });
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let currentUser=null, uploadedKey="", ultimoToken="", ultimaPeticao="";
 
 function $(id){ return document.getElementById(id); }
@@ -215,7 +216,7 @@ async function loadCasos(){
     let tot=0, pend=0, ass=0, rec=0;
     (data||[]).forEach(c=>{
       tot++; if(c.status_assinatura==='Assinado') ass++; else if(c.status_assinatura==='Rejeitado' || c.status_assinatura==='Contestado') rec++; else pend++;
-      const d=document.createElement('div'); d.className='border rounded-xl p-3 text-xs flex justify-between items-center'; d.innerHTML=`<div><p class="font-bold">${c.categoria} - ${c.empresa||''}</p><p>${c.status_assinatura} - ${new Date(c.created_at).toLocaleDateString('pt-BR')}</p></div><a href="/r/?token=${c.public_token}" class="text-blue-600 font-bold">Abrir</a>`; lista.appendChild(d);
+      const d=document.createElement('div'); d.className='border rounded-xl p-3 text-xs flex justify-between items-center'; d.innerHTML=`<div><p class="font-bold">${esc(c.categoria)} - ${esc(c.empresa||'')}</p><p>${esc(c.status_assinatura||'Pendente')} - ${new Date(c.created_at).toLocaleDateString('pt-BR')}</p></div><a href="/r/?token=${encodeURIComponent(c.public_token||'')}" class="text-blue-600 font-bold">Abrir</a>`; lista.appendChild(d);
     });
     if($('countTotal')) $('countTotal').textContent = tot;
     if($('countPendente')) $('countPendente').textContent = pend;
@@ -224,30 +225,9 @@ async function loadCasos(){
   }catch{}
 }
 
-async function tryLoginFromZapLink(){
-  try{
-    let hash = window.location.hash || '';
-    let search = window.location.search || '';
-    let at=null, rt=null;
-    if(hash.includes('access_token')){
-      const params = new URLSearchParams(hash.replace('#','?'));
-      at = params.get('access_token'); rt = params.get('refresh_token');
-    }
-    if(!at && search.includes('at=')){
-      const params = new URLSearchParams(search);
-      at = params.get('at'); rt = params.get('rt');
-    }
-    if(at && rt){
-      try{ history.replaceState(null, '', '/resolve/'); }catch{}
-      const { data, error } = await supabase.auth.setSession({ access_token: at, refresh_token: rt });
-      if(!error && data?.session) return true;
-    }
-  }catch(e){}
-  return false;
-}
+// Login por token na URL removido por segurança: a sessão vem do login normal no mesmo domínio.
 
 async function startResolve(){
-  await tryLoginFromZapLink();
   await checkAuth();
 }
 startResolve();

@@ -60,6 +60,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const SB_URL = "https://gktfwlhvdnsezqcpjrpf.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdrdGZ3bGh2ZG5zZXpxY3BqcnBmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4MTk2MDgsImV4cCI6MjEwNzM5NTYwOH0.D2V2wuRVYi67AsOU6vLLt2lH5sV1oxWIwyU4iQJy9bo";
 const supabase = createClient(SB_URL, SB_KEY);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 let editing = null;
 
 async function checkAdmin(){
@@ -74,7 +76,7 @@ async function loadTemplates(){
   const lista = document.getElementById('lista'); lista.innerHTML = '';
   (data||[]).forEach(t=>{
     const div = document.createElement('div'); div.className = 'bg-white border rounded-xl p-4 space-y-2';
-    div.innerHTML = `<p class="text-xs font-black text-blue-600">${t.categoria}</p><p class="font-bold text-sm">${t.titulo}</p><p class="text-xs text-slate-600 line-clamp-3">${t.corpo.slice(0,120)}...</p><button class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Editar</button>`;
+    div.innerHTML = `<p class="text-xs font-black text-blue-600">${esc(t.categoria)}</p><p class="font-bold text-sm">${esc(t.titulo)}</p><p class="text-xs text-slate-600 line-clamp-3">${esc((t.corpo||'').slice(0,120))}...</p><button class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Editar</button>`;
     div.querySelector('button').onclick = ()=> openModal(t);
     lista.appendChild(div);
   });
