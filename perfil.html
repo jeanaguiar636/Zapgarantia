@@ -97,6 +97,9 @@
         <p id="cidade" class="text-xs text-slate-600"></p>
         <p id="bio" class="text-sm text-slate-700 whitespace-pre-wrap"></p>
         <div id="mediaGeral" class="text-xs text-slate-700"></div>
+        <div id="seloConfianca" class="hidden text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"></div>
+        <button id="btnPedirOrcamentoTopo" onclick="abrirModalOrcamentoGeral()" class="w-full bg-blue-600 text-white font-black py-3.5 rounded-xl text-base cursor-pointer">📋 Pedir orçamento grátis</button>
+        <p class="text-[11px] text-slate-500 text-center -mt-1">Sem cadastro e sem compromisso • o profissional responde no seu WhatsApp</p>
         <!-- SÓ ACRESCENTADO: Seguir + Mensagem + contagens - não tira nada, fica abaixo da descrição -->
         <div class="grid grid-cols-3 gap-2 text-center pt-1">
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-2"><p id="seguidoresCount" class="font-black text-base">0</p><p class="text-[11px] text-slate-600">Seguidores</p></div>
@@ -182,6 +185,7 @@
       <p id="modalOrcamentoPara" class="text-xs text-slate-600"></p>
       <input id="orcNome" placeholder="Seu nome" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
       <input id="orcWhats" placeholder="Seu WhatsApp (só números)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+      <input id="orcBairro" placeholder="Seu bairro / cidade (opcional)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
       <textarea id="orcNota" rows="3" placeholder="Descreva o que você precisa: Ex.: Preciso trocar o piso do banheiro, 6m², tem foto abaixo." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
       <div>
         <label class="block text-xs font-semibold mb-1">Foto do serviço (opcional)</label>
@@ -189,7 +193,12 @@
         <img id="orcFotoPreview" class="hidden w-full h-40 object-cover rounded-xl mt-2">
       </div>
       <button id="btnEnviarOrcamento" onclick="enviarOrcamento()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">Enviar pedido para o profissional</button>
-      <p class="text-xs text-slate-600 text-center">Vai direto para o painel do profissional, dentro do ZapGarantia. Não vai para o WhatsApp.</p>
+      <p class="text-xs text-slate-600 text-center">Cai direto no painel do profissional no ZapGarantia. Depois de enviar, você pode avisar ele no WhatsApp com 1 toque.</p>
+      <div id="orcSucesso" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2 text-center">
+        <p class="font-black text-emerald-800 text-sm">✅ Pedido enviado!</p>
+        <p class="text-xs text-emerald-900">Quer resposta mais rápida? Avise o profissional no WhatsApp agora:</p>
+        <a id="orcSucessoWhats" href="#" target="_blank" class="hidden w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm">💬 Avisar no WhatsApp agora</a>
+      </div>
     </div>
   </div>
 </main>
@@ -421,6 +430,7 @@ async function carregarServicos(userId){
     }
     if(!lista.length){ box.innerHTML='<p class="text-xs text-slate-600">Nenhum serviço publicado ainda.</p>'; return; }
     servicosAtuais = lista;
+    window._zgAssinados = lista.filter(x=>x.signed).length; atualizarSeloConfianca();
     box.innerHTML = lista.map((p, idxPost)=>{
       const imgs=(p.images||[]).slice(0,4);
       const video = p.video_url || p.video_link || '';
@@ -448,6 +458,7 @@ async function carregarAvaliacoes(profId){
     if(!lista.length){ mediaEl.innerHTML='Ainda não tem avaliação. Seja o primeiro a avaliar!'; }
     else{
       const media=lista.reduce((a,b)=>a+(b.rating||0),0)/lista.length;
+      window._zgMedia = media; window._zgAvaliacoes = lista.length; atualizarSeloConfianca();
       mediaEl.innerHTML='<span style="font-size:20px;">'+estrelasHTML(media)+'</span> <b>'+media.toFixed(1)+' de 5</b> • '+lista.length+' avaliação(ões)';
     }
     listEl.innerHTML=lista.map(r=>'<div class="border-t border-slate-100 pt-2"><p class="text-xs"><b>'+esc(r.client_name||'Cliente')+'</b> <span>'+estrelasHTML(r.rating||0)+'</span> <span class="text-slate-500">'+(r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '')+'</span></p>'+(r.comment ? '<p class="text-xs text-slate-700 mt-1">'+esc(r.comment)+'</p>' : '')+'</div>').join('');
@@ -488,6 +499,9 @@ async function enviarAvaliacao(){
   if(!notaSel){ alert('Escolha de 1 a 5 estrelas.'); return; }
   const nome=(document.getElementById('avalNome').value||'').trim();
   if(!nome){ alert('Digite seu nome.'); return; }
+  const whatsDig = whats.replace(/\D/g,'');
+  if(whatsDig.length < 10 || whatsDig.length > 13){ alert('Digite seu WhatsApp com DDD, só números. É nele que o profissional responde.'); return; }
+  const bairro = (document.getElementById('orcBairro').value||'').trim();
   const comentario=(document.getElementById('avalComentario').value||'').trim();
   const { error } = await _supabase.from('professional_reviews').insert([{ professional_id: perfilAtual.id, client_name: nome, rating: notaSel, comment: comentario || null }]);
   if(error){ alert('Não foi possível enviar: '+error.message); return; }
@@ -521,6 +535,21 @@ function abrirModalOrcamentoIndice(idx){
 }
 function compartilharPostagem(postId, titulo){ const i = servicosAtuais.findIndex(x=>x.id===postId); if(i>=0) return compartilharPostagemIndice(i); }
 function abrirModalOrcamento(postId, titulo){ const i = servicosAtuais.findIndex(x=>x.id===postId); if(i>=0) return abrirModalOrcamentoIndice(i); }
+function abrirModalOrcamentoGeral(){
+  if(!perfilAtual){ alert('Abra o perfil de um profissional.'); return; }
+  orcamentoPostId = ''; orcamentoPostTitulo = '';
+  document.getElementById('modalOrcamentoPara').textContent = 'Para: ' + (perfilAtual.full_name || 'Profissional') + (perfilAtual.profession ? ' • ' + perfilAtual.profession : '') + (perfilAtual.city ? ' • ' + perfilAtual.city : '');
+  document.getElementById('orcSucesso').classList.add('hidden');
+  document.getElementById('modalOrcamento').classList.remove('hidden');
+  document.getElementById('orcNome').focus();
+}
+function atualizarSeloConfianca(){
+  const el=document.getElementById('seloConfianca'); if(!el) return;
+  const partes=[];
+  if(window._zgAssinados) partes.push('✓ ' + window._zgAssinados + ' serviço(s) assinado(s) pelo cliente');
+  if(window._zgMedia) partes.push('⭐ ' + window._zgMedia.toFixed(1) + ' em ' + window._zgAvaliacoes + ' avaliação(ões)');
+  if(partes.length){ el.textContent = partes.join('  •  ') + '  •  Garantia registrada no ZapGarantia'; el.classList.remove('hidden'); }
+}
 function fecharModalOrcamento(){ document.getElementById('modalOrcamento').classList.add('hidden'); }
 document.getElementById('orcFoto').addEventListener('change', function(){
   const f = this.files && this.files[0]; if(!f) return;
@@ -555,15 +584,21 @@ async function enviarOrcamento(){
     post_title: orcamentoPostTitulo || null,
     client_name: nome,
     client_whatsapp: whats || null,
-    note: nota,
+    note: (bairro ? '[Bairro/cidade: ' + bairro + '] ' : '') + nota,
     photo_url: fotoBase64,
     requester_id: solicitanteId,
     status: 'novo'
   }]);
   btn.disabled = false; btn.textContent = 'Enviar pedido para o profissional';
   if(error){ alert('Não foi possível enviar: ' + error.message + ' - rode o SQL dos pedidos de orçamento primeiro.'); return; }
-  alert('Pedido enviado para ' + perfilAtual.full_name + '! Ele vai ver no painel dele dentro do ZapGarantia.');
-  fecharModalOrcamento();
+  const suc = document.getElementById('orcSucesso'); suc.classList.remove('hidden');
+  const btnW = document.getElementById('orcSucessoWhats');
+  if(perfilAtual.whatsapp && perfilAtual.show_whatsapp !== false){
+    const num = String(perfilAtual.whatsapp).replace(/\D/g,'');
+    const tel = (num.startsWith('55') && num.length > 11) ? num : '55' + num;
+    btnW.href = 'https://wa.me/' + tel + '?text=' + encodeURIComponent('Olá ' + (perfilAtual.full_name||'') + ', sou ' + nome + '. Acabei de pedir um orçamento pelo seu perfil no ZapGarantia: ' + nota + (bairro ? ' (Bairro/cidade: ' + bairro + ')' : ''));
+    btnW.classList.remove('hidden');
+  } else { btnW.classList.add('hidden'); }
   document.getElementById('orcNota').value = ''; document.getElementById('orcFoto').value = ''; document.getElementById('orcFotoPreview').classList.add('hidden');
 }
 
