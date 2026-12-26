@@ -442,6 +442,22 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 </div>
             </div>
 
+            <!-- ZPAY FASE 1 -->
+            <div id="zpayCard" class="hidden bg-gradient-to-r from-amber-500 to-yellow-400 rounded-2xl shadow-sm p-5 text-white space-y-2">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wide">🪙 Meu ZPay</p>
+                        <p class="text-3xl font-black" id="zpaySaldo">0</p>
+                        <p class="text-xs font-semibold" id="zpayNivel">Nível Bronze</p>
+                    </div>
+                    <button onclick="toggleZpayExtrato()" class="bg-white/25 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Extrato</button>
+                </div>
+                <div class="bg-white/30 rounded-full h-2.5 overflow-hidden"><div id="zpayBarra" class="bg-white h-full rounded-full" style="width:0%"></div></div>
+                <p class="text-xs" id="zpayProximo"></p>
+                <div id="zpayExtrato" class="hidden bg-white text-slate-800 rounded-xl p-3 text-xs space-y-1"></div>
+                <p class="text-[11px] leading-snug">Ganhe ZPay: perfil completo +50 · primeiro orçamento +100 · cliente assinou +50 · avaliação 5★ +30 · pedido pela sua página +40 · indicar profissional rende ZPay no seu link. Em breve: trocar ZPay por dias de PRO e destaque.</p>
+            </div>
+
             <!-- BANNER LOJAS PARCEIRAS - aparece só se admin ligou -->
             <div id="bannerLojasParceiras" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
                 <div class="bg-orange-500 text-white px-4 py-2 flex justify-between items-center"><p class="font-bold text-xs">🏪 Lojas parceiras perto de você</p><span class="text-xs bg-white/20 px-2 py-0.5 rounded">Ofertas da sua região</span></div>
@@ -515,7 +531,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             </button>
 
             <button id="btnReferral" onclick="openReferral()" class="hidden w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-md transition cursor-pointer">
-                <i class="fa-solid fa-gift"></i> Indique e ganhe pontos
+                <i class="fa-solid fa-gift"></i> Indique e ganhe ZPay
             </button>
 
             <button id="btnMeuPlano" onclick="openMeuPlano()" class="w-full bg-white border-2 border-emerald-600 text-emerald-700 font-bold py-3 rounded-xl text-sm shadow-sm cursor-pointer">
@@ -569,7 +585,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <h1 class="text-lg font-bold text-white"><i class="fa-solid fa-gift"></i> Indique e ganhe</h1>
                     <button onclick="goHome()" class="text-xs bg-white/20 text-white px-3 py-1.5 rounded-lg font-semibold cursor-pointer">Voltar</button>
                 </div>
-                <p class="text-xs text-white">Compartilhe seu link. Cada amigo que se cadastrar por ele rende pontos para você.</p>
+                <p class="text-xs text-white">Compartilhe seu link. Cada amigo que se cadastrar por ele rende ZPay para você.</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
                 <p class="text-xs font-bold uppercase text-slate-800">Seu link de indicação</p>
@@ -1476,7 +1492,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 if (profile.is_admin) document.getElementById('adminButtonWrapper').classList.remove('hidden');
                 document.getElementById('welcomeUser').textContent = `Olá, ${profile.full_name}`;
                 renderPlanBanner();
-                carregarPedidosOrcamento();
+                carregarPedidosOrcamento(); carregarZpay();
             }
 
             const { data: contracts } = await _supabase.from('contracts').select('*').eq('professional_id', currentUser.id);
@@ -2482,20 +2498,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             refCode = data.code || '';
             document.getElementById('refLink').value = `${location.origin}${location.pathname}?ref=${refCode}`;
             const card = (label, val, c) => `<div class="bg-${c}-50 border border-${c}-100 rounded-xl p-3 text-center"><span class="text-xs font-bold text-${c}-800 block uppercase">${label}</span><span class="text-2xl font-black text-${c}-900">${esc(val)}</span></div>`;
-            document.getElementById('refCards').innerHTML = card('Indicados', data.total, 'blue') + card('Pontos', data.points, 'amber') +
+            document.getElementById('refCards').innerHTML = card('Indicados', data.total, 'blue') + card('ZPay de indicação', data.points, 'amber') +
                 card('Criaram orçamento', data.with_contract, 'sky') + card('Assinaram PRO', data.pro, 'emerald');
             const st = appSettings || {};
-            document.getElementById('refRules').innerHTML = `<p class="font-bold">Como ganhar pontos</p>
-                <p>+${esc(st.ref_points_signup ?? 10)} pontos quando seu amigo se cadastra</p>
-                <p>+${esc(st.ref_points_first_contract ?? 20)} pontos quando ele cria o primeiro orçamento</p>
-                <p>+${esc(st.ref_points_pro ?? 50)} pontos quando ele assina o plano PRO</p>
-                <p class="text-slate-700 pt-1">Os pontos poderão ser trocados por benefícios. Avisaremos por aqui.</p>`;
+            document.getElementById('refRules').innerHTML = `<p class="font-bold">Como ganhar ZPay indicando</p>
+                <p>+${esc(st.ref_points_signup ?? 10)} ZPay quando seu amigo se cadastra</p>
+                <p>+${esc(st.ref_points_first_contract ?? 20)} ZPay quando ele cria o primeiro orçamento</p>
+                <p>+${esc(st.ref_points_pro ?? 50)} ZPay quando ele assina o plano PRO</p>
+                <p class="text-slate-700 pt-1">Seu ZPay de indicação já soma no seu saldo ZPay do painel. Em breve: trocar por dias de PRO e destaque.</p>`;
             const list = document.getElementById('refList');
             list.innerHTML = (data.list && data.list.length) ? data.list.map(i => `<div class="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs">
                     <div><span class="font-bold text-sm text-slate-900 block">${esc(i.name || 'Indicado')}</span>
                     <span class="text-slate-700">${i.referred_at ? esc(new Date(i.referred_at).toLocaleDateString('pt-BR')) : ''} · Cadastrou${i.has_contract ? ' · Criou orçamento' : ''}${i.is_pro ? ' · PRO' : ''}</span></div>
-                    <span class="font-bold text-amber-700 shrink-0">+${esc(i.points)} pts</span></div>`).join('')
-                : '<p class="text-xs text-slate-700 text-center py-3">Ainda ninguém se cadastrou pelo seu link. Compartilhe e comece a ganhar pontos!</p>';
+                    <span class="font-bold text-amber-700 shrink-0">+${esc(i.points)} ZPay</span></div>`).join('')
+                : '<p class="text-xs text-slate-700 text-center py-3">Ainda ninguém se cadastrou pelo seu link. Compartilhe e comece a ganhar ZPay!</p>';
         }
         function copyRefLink() {
             const el = document.getElementById('refLink');
@@ -2518,7 +2534,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             pane.innerHTML = `<div class="grid grid-cols-2 gap-2">${card('Quem indica', d.referrers, 'purple')}${card('Indicados', d.referred, 'blue')}${card('Viraram PRO', d.pro, 'emerald')}${card('Pontos dados', d.points, 'amber')}</div>
                 <p class="font-bold text-xs uppercase text-slate-700 pt-1">Ranking de quem indicou</p>
                 <div class="space-y-2">${(d.ranking || []).map(r => `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
-                    <div class="flex justify-between"><span class="font-bold text-sm">${esc(r.name)}</span><span class="font-bold text-amber-700">${esc(r.points)} pts</span></div>
+                    <div class="flex justify-between"><span class="font-bold text-sm">${esc(r.name)}</span><span class="font-bold text-amber-700">${esc(r.points)} ZPay</span></div>
                     <span class="text-slate-700 block break-all">${esc(r.email)} · código ${esc(r.code)}</span>
                     <span class="text-slate-800 block">${esc(r.referred)} indicados · ${esc(r.with_contract)} com orçamento · ${esc(r.pro)} PRO</span>
                     <button onclick="toggleRefOf('${esc(r.id)}')" class="w-full py-1.5 rounded-lg bg-slate-200 font-semibold cursor-pointer">${adminRefOpen === r.id ? 'Esconder indicados' : 'Ver indicados'}</button>
@@ -2534,7 +2550,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             const rows = await adminRpc('admin_referred_of', { p_user: id });
             el.innerHTML = (Array.isArray(rows) ? rows : []).map(i => `<div class="bg-white border border-slate-200 rounded-lg p-2">
                 <span class="font-semibold block">${esc(i.name)}</span><span class="text-slate-700 break-all block">${esc(i.email)}</span>
-                <span class="text-slate-700">${i.referred_at ? esc(new Date(i.referred_at).toLocaleDateString('pt-BR')) : ''}${i.has_contract ? ' · com orçamento' : ''}${i.is_pro ? ' · PRO' : ''} · +${esc(i.points)} pts</span></div>`).join('');
+                <span class="text-slate-700">${i.referred_at ? esc(new Date(i.referred_at).toLocaleDateString('pt-BR')) : ''}${i.has_contract ? ' · com orçamento' : ''}${i.is_pro ? ' · PRO' : ''} · +${esc(i.points)} ZPay</span></div>`).join('');
         }
 
         // ---------- categorias, materiais e sugestão de produtos ----------
@@ -3672,6 +3688,33 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
 
 
+
+        // ---------- ZPAY FASE 1 ----------
+        const ZPAY_MOTIVOS = { perfil_completo:'Perfil completo', primeiro_orcamento:'Primeiro orçamento', orcamento_assinado:'Cliente assinou o orçamento', pedido_pagina:'Pedido pela sua página', avaliacao_5:'Avaliação 5 estrelas' };
+        async function carregarZpay(){
+            const card = document.getElementById('zpayCard'); if(!card || !currentUser) return;
+            try{
+                const { data, error } = await _supabase.rpc('my_zpay');
+                if(error || !data) return;
+                card.classList.remove('hidden');
+                document.getElementById('zpaySaldo').textContent = Number(data.saldo||0).toLocaleString('pt-BR') + ' ZPay';
+                const total = Number(data.total_ganho||0);
+                document.getElementById('zpayNivel').textContent = 'Nível ' + (data.nivel||'Bronze') + ' · ' + total.toLocaleString('pt-BR') + ' ganhos no total';
+                const faixas = [[500,'Prata'],[2000,'Ouro'],[5000,'Diamante']];
+                const prox = faixas.find(f => total < f[0]);
+                const base = total >= 2000 ? 2000 : (total >= 500 ? 500 : 0);
+                const pct = prox ? Math.min(100, Math.round((total-base)/(prox[0]-base)*100)) : 100;
+                document.getElementById('zpayBarra').style.width = pct + '%';
+                document.getElementById('zpayProximo').textContent = prox ? ('Faltam ' + (prox[0]-total).toLocaleString('pt-BR') + ' ZPay para o nível ' + prox[1]) : 'Nível máximo atingido. Você é Diamante! 💎';
+                const ex = document.getElementById('zpayExtrato');
+                const lista = data.extrato || [];
+                ex.innerHTML = (Number(data.pontos_indicacao||0) > 0 ? '<div class="flex justify-between"><span>Indicações</span><b>+' + Number(data.pontos_indicacao) + ' ZPay</b></div>' : '')
+                    + (lista.length ? lista.map(r => '<div class="flex justify-between gap-2"><span>' + esc(ZPAY_MOTIVOS[r.reason] || r.reason) + ' <span class="text-slate-500">' + (r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '') + '</span></span><b class="' + (r.delta >= 0 ? 'text-emerald-700' : 'text-red-700') + '">' + (r.delta >= 0 ? '+' : '') + esc(r.delta) + ' ZPay</b></div>').join('')
+                    : '<p class="text-slate-600">Nenhum ZPay ainda. Complete seu perfil e crie seu primeiro orçamento!</p>');
+            }catch(e){}
+        }
+        function toggleZpayExtrato(){ const ex = document.getElementById('zpayExtrato'); if(ex) ex.classList.toggle('hidden'); }
+
         // ---------- PEDIDOS DE ORÇAMENTO RECEBIDOS ----------
         async function carregarPedidosOrcamento(){
             const box = document.getElementById('listaPedidosOrcamento'); if(!box || !currentUser) return;
@@ -3947,7 +3990,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             setTimeout(() => { if (typeof carregarConfigLocalizacao === 'function') carregarConfigLocalizacao(); }, 1200);
             setTimeout(() => { if (typeof registrarVisita === 'function') registrarVisita('inicio'); }, 1500);
 
-            setTimeout(() => { if (typeof carregarPedidosOrcamento === 'function' && currentUser) carregarPedidosOrcamento(); }, 1500);
+            setTimeout(() => { if (typeof carregarPedidosOrcamento === 'function' && currentUser) { carregarPedidosOrcamento(); if (typeof carregarZpay === 'function') carregarZpay(); } }, 1500);
 
             captureRef(); showRefBanner();
             const t = new URLSearchParams(location.search).get('c');
