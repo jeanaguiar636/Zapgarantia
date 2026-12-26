@@ -455,7 +455,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <div class="bg-white/30 rounded-full h-2.5 overflow-hidden"><div id="zpayBarra" class="bg-white h-full rounded-full" style="width:0%"></div></div>
                 <p class="text-xs" id="zpayProximo"></p>
                 <div id="zpayExtrato" class="hidden bg-white text-slate-800 rounded-xl p-3 text-xs space-y-1"></div>
-                <p class="text-[11px] leading-snug">Ganhe ZPay: perfil completo +50 · primeiro orçamento +100 · cliente assinou +50 · avaliação 5★ +30 · pedido pela sua página +40 · indicar profissional rende ZPay no seu link. Em breve: trocar ZPay por dias de PRO e destaque.</p>
+                
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="resgatarZpay('orcamento_extra',200,'+1 orçamento no grátis')" class="bg-white text-amber-800 font-bold py-2.5 rounded-xl text-xs cursor-pointer">+1 orçamento<br>200 ZPay</button>
+                    <button onclick="resgatarZpay('destaque7',500,'Destaque na página por 7 dias')" class="bg-white text-amber-800 font-bold py-2.5 rounded-xl text-xs cursor-pointer">⭐ Destaque 7 dias<br>500 ZPay</button>
+                    <button onclick="resgatarZpay('pro7',1000,'7 dias de PRO grátis')" class="bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">7 dias de PRO<br>1.000 ZPay</button>
+                    <button onclick="resgatarZpay('pro30',3500,'30 dias de PRO grátis')" class="bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">30 dias de PRO<br>3.500 ZPay</button>
+                </div>
+                <p class="text-[11px] leading-snug">Ganhe ZPay: perfil completo +50 · primeiro orçamento +100 · cliente assinou +50 · avaliação 5★ +30 · pedido pela sua página +40 · indicar profissional rende ZPay no seu link. Troque acima por orçamento extra, destaque e dias de PRO.</p>
             </div>
 
             <!-- BANNER LOJAS PARCEIRAS - aparece só se admin ligou -->
@@ -2505,7 +2512,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <p>+${esc(st.ref_points_signup ?? 10)} ZPay quando seu amigo se cadastra</p>
                 <p>+${esc(st.ref_points_first_contract ?? 20)} ZPay quando ele cria o primeiro orçamento</p>
                 <p>+${esc(st.ref_points_pro ?? 50)} ZPay quando ele assina o plano PRO</p>
-                <p class="text-slate-700 pt-1">Seu ZPay de indicação já soma no seu saldo ZPay do painel. Em breve: trocar por dias de PRO e destaque.</p>`;
+                <p class="text-slate-700 pt-1">Seu ZPay de indicação já soma no seu saldo ZPay do painel. Troque no cartão ZPay do painel por orçamento extra, destaque e dias de PRO.</p>`;
             const list = document.getElementById('refList');
             list.innerHTML = (data.list && data.list.length) ? data.list.map(i => `<div class="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs">
                     <div><span class="font-bold text-sm text-slate-900 block">${esc(i.name || 'Indicado')}</span>
@@ -3690,7 +3697,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
 
         // ---------- ZPAY FASE 1 ----------
-        const ZPAY_MOTIVOS = { perfil_completo:'Perfil completo', primeiro_orcamento:'Primeiro orçamento', orcamento_assinado:'Cliente assinou o orçamento', pedido_pagina:'Pedido pela sua página', avaliacao_5:'Avaliação 5 estrelas' };
+        const ZPAY_MOTIVOS = { perfil_completo:'Perfil completo', primeiro_orcamento:'Primeiro orçamento', orcamento_assinado:'Cliente assinou o orçamento', pedido_pagina:'Pedido pela sua página', avaliacao_5:'Avaliação 5 estrelas', resgate_pro7:'Troca: 7 dias de PRO', resgate_pro30:'Troca: 30 dias de PRO', resgate_destaque7:'Troca: destaque 7 dias', resgate_orcamento_extra:'Troca: +1 orçamento' };
         async function carregarZpay(){
             const card = document.getElementById('zpayCard'); if(!card || !currentUser) return;
             try{
@@ -3712,6 +3719,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     + (lista.length ? lista.map(r => '<div class="flex justify-between gap-2"><span>' + esc(ZPAY_MOTIVOS[r.reason] || r.reason) + ' <span class="text-slate-500">' + (r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '') + '</span></span><b class="' + (r.delta >= 0 ? 'text-emerald-700' : 'text-red-700') + '">' + (r.delta >= 0 ? '+' : '') + esc(r.delta) + ' ZPay</b></div>').join('')
                     : '<p class="text-slate-600">Nenhum ZPay ainda. Complete seu perfil e crie seu primeiro orçamento!</p>');
             }catch(e){}
+        }
+
+        async function resgatarZpay(item, custo, nome){
+            if(!confirm('Trocar ' + custo.toLocaleString('pt-BR') + ' ZPay por: ' + nome + '?')) return;
+            try{
+                const { data, error } = await _supabase.rpc('zpay_redeem', { p_item: item });
+                if(error) throw error;
+                if(data && data.ok){ alert('🎉 ' + (data.mensagem || 'Resgate feito!') + ' Saldo: ' + Number(data.saldo||0).toLocaleString('pt-BR') + ' ZPay.'); carregarZpay(); if(typeof renderPlanBanner === 'function') renderPlanBanner(); }
+                else alert((data && data.erro) || 'Não foi possível resgatar agora.');
+            }catch(e){ alert('Não foi possível resgatar agora. Tente de novo em instantes.'); }
         }
         function toggleZpayExtrato(){ const ex = document.getElementById('zpayExtrato'); if(ex) ex.classList.toggle('hidden'); }
 
