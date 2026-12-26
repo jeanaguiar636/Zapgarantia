@@ -446,7 +446,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             <div id="zpayCard" class="hidden bg-gradient-to-r from-amber-500 to-yellow-400 rounded-2xl shadow-sm p-5 text-white space-y-2">
                 <div class="flex justify-between items-start">
                     <div>
-                        <p class="text-xs font-bold uppercase tracking-wide">🪙 Meu ZPay</p>
+                        <p class="text-xs font-bold uppercase tracking-wide">🪙 Meu ZPay — pontos pra trocar no app</p>
                         <p class="text-3xl font-black" id="zpaySaldo">0</p>
                         <p class="text-xs font-semibold" id="zpayNivel">Nível Bronze</p>
                     </div>
@@ -606,7 +606,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             <div id="refCards" class="grid grid-cols-2 gap-2"></div>
             <div id="refRules" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-slate-800 space-y-1"></div>
             <div class="bg-gradient-to-r from-emerald-700 to-teal-600 p-4 rounded-2xl shadow-sm space-y-2 text-white">
-                <p class="font-black text-sm">💸 Afiliado ZapGarantia: 50% recorrente</p>
+                <p class="font-black text-sm">💸 Afiliado — dinheiro de verdade: 50% recorrente</p>
                 <p class="text-xs">Cada profissional que assinar o PRO pelo seu link te paga <b>R$ 9 todo mês</b> (50% de R$ 18), enquanto ele estiver ativo. Indicou 10 = R$ 90/mês. Saque via Pix a partir de R$ 50.</p>
                 <div class="grid grid-cols-3 gap-2 text-center">
                     <div class="bg-white/20 rounded-xl p-2"><p class="text-[10px] font-bold uppercase">Disponível</p><p class="font-black" id="affDisponivel">R$ 0</p></div>
@@ -2550,11 +2550,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             document.getElementById('refCards').innerHTML = card('Indicados', data.total, 'blue') + card('ZPay de indicação', data.points, 'amber') +
                 card('Criaram orçamento', data.with_contract, 'sky') + card('Assinaram PRO', data.pro, 'emerald');
             const st = appSettings || {};
-            document.getElementById('refRules').innerHTML = `<p class="font-bold">Como ganhar ZPay indicando</p>
+            document.getElementById('refRules').innerHTML = `<p class="font-bold">🪙 Como ganhar ZPay (pontos) indicando</p>
                 <p>+${esc(st.ref_points_signup ?? 10)} ZPay quando seu amigo se cadastra</p>
                 <p>+${esc(st.ref_points_first_contract ?? 20)} ZPay quando ele cria o primeiro orçamento</p>
                 <p>+${esc(st.ref_points_pro ?? 50)} ZPay quando ele assina o plano PRO</p>
-                <p class="text-slate-700 pt-1">Seu ZPay de indicação já soma no seu saldo ZPay do painel. Troque no cartão ZPay do painel por orçamento extra, destaque e dias de PRO.</p>`;
+                <p class="text-slate-700 pt-1">ZPay é ponto interno, não é dinheiro: soma no saldo do painel e troca por orçamento extra, destaque e dias de PRO. Dinheiro de verdade é a comissão de afiliado acima.</p>`;
             const list = document.getElementById('refList');
             list.innerHTML = (data.list && data.list.length) ? data.list.map(i => `<div class="flex justify-between items-center bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs">
                     <div><span class="font-bold text-sm text-slate-900 block">${esc(i.name || 'Indicado')}</span>
