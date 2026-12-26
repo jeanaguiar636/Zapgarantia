@@ -2513,7 +2513,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         let refCode = '';
 
-        const fmtBRL = v => 'R$ ' + Number(v||0).toFixed(2).replace('.', ',');
         async function carregarAfiliado(){
             try{
                 const { data, error } = await _supabase.rpc('my_affiliate');
