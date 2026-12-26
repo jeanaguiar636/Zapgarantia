@@ -456,6 +456,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 <p class="text-xs" id="zpayProximo"></p>
                 <div id="zpayExtrato" class="hidden bg-white text-slate-800 rounded-xl p-3 text-xs space-y-1"></div>
                 
+                <div id="zpayMissoes" class="space-y-2 pt-1"></div>
                 <div class="grid grid-cols-2 gap-2 pt-1">
                     <button onclick="resgatarZpay('orcamento_extra',200,'+1 orçamento no grátis')" class="bg-white text-amber-800 font-bold py-2.5 rounded-xl text-xs cursor-pointer">+1 orçamento<br>200 ZPay</button>
                     <button onclick="resgatarZpay('destaque7',500,'Destaque na página por 7 dias')" class="bg-white text-amber-800 font-bold py-2.5 rounded-xl text-xs cursor-pointer">⭐ Destaque 7 dias<br>500 ZPay</button>
@@ -3697,13 +3698,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
 
         // ---------- ZPAY FASE 1 ----------
-        const ZPAY_MOTIVOS = { perfil_completo:'Perfil completo', primeiro_orcamento:'Primeiro orçamento', orcamento_assinado:'Cliente assinou o orçamento', pedido_pagina:'Pedido pela sua página', avaliacao_5:'Avaliação 5 estrelas', resgate_pro7:'Troca: 7 dias de PRO', resgate_pro30:'Troca: 30 dias de PRO', resgate_destaque7:'Troca: destaque 7 dias', resgate_orcamento_extra:'Troca: +1 orçamento' };
+        const ZPAY_MOTIVOS = { perfil_completo:'Perfil completo', primeiro_orcamento:'Primeiro orçamento', orcamento_assinado:'Cliente assinou o orçamento', pedido_pagina:'Pedido pela sua página', avaliacao_5:'Avaliação 5 estrelas', resgate_pro7:'Troca: 7 dias de PRO', resgate_pro30:'Troca: 30 dias de PRO', resgate_destaque7:'Troca: destaque 7 dias', resgate_orcamento_extra:'Troca: +1 orçamento', missao_assinados:'Missão: 2 assinados', missao_pedido:'Missão: pedido na página', missao_avaliacao:'Missão: avaliação 5 estrelas' };
         async function carregarZpay(){
             const card = document.getElementById('zpayCard'); if(!card || !currentUser) return;
             try{
                 const { data, error } = await _supabase.rpc('my_zpay');
                 if(error || !data) return;
-                card.classList.remove('hidden');
+                card.classList.remove('hidden'); carregarMissoesZpay();
                 document.getElementById('zpaySaldo').textContent = Number(data.saldo||0).toLocaleString('pt-BR') + ' ZPay';
                 const total = Number(data.total_ganho||0);
                 document.getElementById('zpayNivel').textContent = 'Nível ' + (data.nivel||'Bronze') + ' · ' + total.toLocaleString('pt-BR') + ' ganhos no total';
@@ -3721,6 +3722,35 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             }catch(e){}
         }
 
+
+        async function carregarMissoesZpay(){
+            const box = document.getElementById('zpayMissoes'); if(!box || !currentUser) return;
+            try{
+                const { data, error } = await _supabase.rpc('my_zpay_missions');
+                if(error || !data || !data.missoes) return;
+                const icones = { assinados:'🎯', pedido:'📋', avaliacao:'⭐' };
+                box.innerHTML = '<p class="text-xs font-bold uppercase tracking-wide">Missões da semana</p>' + data.missoes.map(m => {
+                    const pct = Math.min(100, Math.round(Number(m.progresso||0)/Number(m.meta||1)*100));
+                    const completa = Number(m.progresso||0) >= Number(m.meta||1);
+                    const botao = m.resgatada
+                        ? '<span class="text-xs font-bold bg-white/30 px-3 py-1.5 rounded-lg shrink-0">✓ Resgatada</span>'
+                        : (completa
+                            ? '<button onclick="resgatarMissaoZpay(\'' + esc(m.key) + '\')" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">Resgatar +' + esc(m.premio) + '</button>'
+                            : '<span class="text-xs font-bold shrink-0">+' + esc(m.premio) + ' ZPay</span>');
+                    return '<div class="bg-white/20 rounded-xl p-3 space-y-1.5"><div class="flex justify-between items-center gap-2"><p class="text-xs font-bold">' + (icones[m.key]||'🎯') + ' ' + esc(m.titulo) + '</p>' + botao + '</div>'
+                        + '<div class="bg-white/30 rounded-full h-2 overflow-hidden"><div class="bg-white h-full rounded-full" style="width:' + pct + '%"></div></div>'
+                        + '<p class="text-[11px]">' + esc(m.progresso) + ' de ' + esc(m.meta) + '</p></div>';
+                }).join('');
+            }catch(e){}
+        }
+        async function resgatarMissaoZpay(key){
+            try{
+                const { data, error } = await _supabase.rpc('zpay_claim_mission', { p_key: key });
+                if(error) throw error;
+                if(data && data.ok){ alert('🎉 ' + (data.mensagem || 'Missão resgatada!')); carregarZpay(); }
+                else alert((data && data.erro) || 'Não foi possível resgatar agora.');
+            }catch(e){ alert('Não foi possível resgatar agora. Tente de novo em instantes.'); }
+        }
         async function resgatarZpay(item, custo, nome){
             if(!confirm('Trocar ' + custo.toLocaleString('pt-BR') + ' ZPay por: ' + nome + '?')) return;
             try{
