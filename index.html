@@ -539,7 +539,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             </button>
 
             <button id="btnReferral" onclick="openReferral()" class="hidden w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-md transition cursor-pointer">
-                <i class="fa-solid fa-gift"></i> Indique e ganhe ZPay
+                <i class="fa-solid fa-gift"></i> Indique e ganhe 50% + ZPay
             </button>
 
             <button id="btnMeuPlano" onclick="openMeuPlano()" class="w-full bg-white border-2 border-emerald-600 text-emerald-700 font-bold py-3 rounded-xl text-sm shadow-sm cursor-pointer">
@@ -593,7 +593,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <h1 class="text-lg font-bold text-white"><i class="fa-solid fa-gift"></i> Indique e ganhe</h1>
                     <button onclick="goHome()" class="text-xs bg-white/20 text-white px-3 py-1.5 rounded-lg font-semibold cursor-pointer">Voltar</button>
                 </div>
-                <p class="text-xs text-white">Compartilhe seu link. Cada amigo que se cadastrar por ele rende ZPay para você.</p>
+                <p class="text-xs text-white">Compartilhe seu link. Cada amigo que se cadastrar rende ZPay — e se assinar o PRO, você ganha 50% todo mês.</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
                 <p class="text-xs font-bold uppercase text-slate-800">Seu link de indicação</p>
@@ -605,6 +605,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             </div>
             <div id="refCards" class="grid grid-cols-2 gap-2"></div>
             <div id="refRules" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-slate-800 space-y-1"></div>
+            <div class="bg-gradient-to-r from-emerald-700 to-teal-600 p-4 rounded-2xl shadow-sm space-y-2 text-white">
+                <p class="font-black text-sm">💸 Afiliado ZapGarantia: 50% recorrente</p>
+                <p class="text-xs">Cada profissional que assinar o PRO pelo seu link te paga <b>R$ 9 todo mês</b> (50% de R$ 18), enquanto ele estiver ativo. Indicou 10 = R$ 90/mês. Saque via Pix a partir de R$ 50.</p>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-white/20 rounded-xl p-2"><p class="text-[10px] font-bold uppercase">Disponível</p><p class="font-black" id="affDisponivel">R$ 0</p></div>
+                    <div class="bg-white/20 rounded-xl p-2"><p class="text-[10px] font-bold uppercase">Total ganho</p><p class="font-black" id="affTotal">R$ 0</p></div>
+                    <div class="bg-white/20 rounded-xl p-2"><p class="text-[10px] font-bold uppercase">Já pago</p><p class="font-black" id="affPago">R$ 0</p></div>
+                </div>
+                <div class="flex gap-2">
+                    <input id="affPixKey" placeholder="Sua chave Pix para saque" class="flex-1 px-3 py-2.5 rounded-xl text-sm text-slate-800 focus:outline-none">
+                    <button onclick="sacarAfiliado()" class="bg-slate-900 text-white font-bold px-4 rounded-xl text-xs cursor-pointer">Sacar</button>
+                </div>
+                <div id="affHistorico" class="text-xs space-y-1"></div>
+            </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
                 <p class="text-sm font-bold text-slate-900">Seus indicados</p>
                 <div id="refList" class="space-y-2"></div>
@@ -2498,9 +2512,37 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
 
         let refCode = '';
+
+        const fmtBRL = v => 'R$ ' + Number(v||0).toFixed(2).replace('.', ',');
+        async function carregarAfiliado(){
+            try{
+                const { data, error } = await _supabase.rpc('my_affiliate');
+                if(error || !data) return;
+                document.getElementById('affDisponivel').textContent = fmtBRL(data.disponivel);
+                document.getElementById('affTotal').textContent = fmtBRL(data.total_ganho);
+                document.getElementById('affPago').textContent = fmtBRL(data.ja_pago);
+                const hist = document.getElementById('affHistorico');
+                const coms = data.comissoes || [], saques = data.saques || [];
+                hist.innerHTML = (coms.length ? '<p class="font-bold pt-1">Comissões recentes</p>' + coms.slice(0,8).map(c =>
+                    '<div class="flex justify-between bg-white/15 rounded-lg px-2.5 py-1.5"><span>' + esc(c.pagante) + ' · ' + new Date(c.created_at).toLocaleDateString('pt-BR') + '</span><b>' + fmtBRL(c.amount) + ' · ' + esc(c.status) + '</b></div>').join('') : '<p class="pt-1">Nenhuma comissão ainda. Compartilhe seu link: quando um indicado assinar o PRO, R$ 9 caem aqui todo mês.</p>')
+                    + (saques.length ? '<p class="font-bold pt-1">Saques</p>' + saques.slice(0,5).map(w =>
+                    '<div class="flex justify-between bg-white/15 rounded-lg px-2.5 py-1.5"><span>' + new Date(w.created_at).toLocaleDateString('pt-BR') + '</span><b>' + fmtBRL(w.amount) + ' · ' + esc(w.status) + '</b></div>').join('') : '');
+            }catch(e){}
+        }
+        async function sacarAfiliado(){
+            const chave = document.getElementById('affPixKey').value.trim();
+            if(!chave){ alert('Informe sua chave Pix para o saque.'); return; }
+            if(!confirm('Solicitar saque do saldo disponível para a chave Pix informada?')) return;
+            try{
+                const { data, error } = await _supabase.rpc('affiliate_request_withdraw', { p_pix_key: chave });
+                if(error) throw error;
+                alert((data && (data.mensagem || data.erro)) || 'Não foi possível solicitar agora.');
+                if(data && data.ok) carregarAfiliado();
+            }catch(e){ alert('Não foi possível solicitar agora. Tente de novo.'); }
+        }
         async function openReferral() {
             ['view-dashboard', 'view-creator', 'view-document', 'view-admin', 'view-catalog'].forEach(id => document.getElementById(id).classList.add('hidden'));
-            document.getElementById('view-referral').classList.remove('hidden');
+            document.getElementById('view-referral').classList.remove('hidden'); carregarAfiliado();
             const { data, error } = await _supabase.rpc('my_referrals');
             if (error || !data) { alert('Não foi possível carregar suas indicações.'); return; }
             refCode = data.code || '';
@@ -2533,6 +2575,29 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
 
         let adminRefOpen = null;
+
+        async function carregarSaquesAfiliado(pane){
+            try{
+                const { data, error } = await _supabase.rpc('admin_affiliate_withdrawals');
+                if(error || !data) return;
+                const lista = Array.isArray(data) ? data : [];
+                const div = document.createElement('div');
+                div.className = 'space-y-2 pt-2';
+                div.innerHTML = '<p class="font-bold text-xs uppercase text-slate-700">Saques de afiliados (50% recorrente)</p>'
+                    + (lista.length ? lista.map(w => '<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1">'
+                        + '<div class="flex justify-between"><span class="font-bold text-sm">' + esc(w.nome) + '</span><span class="font-black text-emerald-800">' + fmtBRL(w.amount) + ' · ' + esc(w.status) + '</span></div>'
+                        + '<span class="block break-all">Pix: <b>' + esc(w.pix_key) + '</b>' + (w.whatsapp ? ' · Whats ' + esc(w.whatsapp) : '') + ' · ' + new Date(w.created_at).toLocaleDateString('pt-BR') + '</span>'
+                        + (w.status === 'solicitado' ? '<button onclick="marcarSaquePago(\'' + esc(w.id) + '\')" class="w-full py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Já paguei via Pix — marcar pago</button>' : '')
+                        + '</div>').join('') : '<p class="text-xs text-slate-700 text-center py-2">Nenhum saque solicitado ainda.</p>');
+                pane.appendChild(div);
+            }catch(e){}
+        }
+        async function marcarSaquePago(id){
+            if(!confirm('Confirma que já pagou este saque via Pix?')) return;
+            const { data, error } = await _supabase.rpc('admin_affiliate_mark_paid', { p_id: id });
+            alert(error ? 'Erro: ' + error.message : ((data && (data.mensagem || data.erro)) || 'Feito.'));
+            loadAdminReferrals();
+        }
         async function loadAdminReferrals() {
             const pane = document.getElementById('adminPaneRef');
             pane.innerHTML = '<p class="text-xs text-slate-700">Carregando...</p>';
@@ -2547,6 +2612,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                     <span class="text-slate-800 block">${esc(r.referred)} indicados · ${esc(r.with_contract)} com orçamento · ${esc(r.pro)} PRO</span>
                     <button onclick="toggleRefOf('${esc(r.id)}')" class="w-full py-1.5 rounded-lg bg-slate-200 font-semibold cursor-pointer">${adminRefOpen === r.id ? 'Esconder indicados' : 'Ver indicados'}</button>
                     <div id="refOf-${esc(r.id)}" class="space-y-1"></div></div>`).join('') || '<p class="text-xs text-slate-700 text-center py-3">Ninguém indicou ainda.</p>'}</div>`;
+            carregarSaquesAfiliado(pane);
             if (adminRefOpen) fillRefOf(adminRefOpen);
         }
         async function toggleRefOf(id) {
