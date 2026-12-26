@@ -3762,6 +3762,54 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         }
         function toggleZpayExtrato(){ const ex = document.getElementById('zpayExtrato'); if(ex) ex.classList.toggle('hidden'); }
 
+
+        // ---------- CHAT INTERNO COM O CLIENTE ----------
+        let chatPedidoAtual = null, chatCanal = null, chatPoll = null;
+        async function abrirChatPedido(id, nome, whats){
+            chatPedidoAtual = id;
+            document.getElementById('chatTitulo').textContent = 'Conversa com ' + (nome || 'cliente');
+            document.getElementById('chatModal').classList.remove('hidden');
+            await carregarChatPedido();
+            try{
+                if(chatCanal) _supabase.removeChannel(chatCanal);
+                chatCanal = _supabase.channel('chat-' + id)
+                    .on('postgres_changes', { event:'INSERT', schema:'public', table:'chat_messages', filter:'quote_request_id=eq.' + id },
+                        () => carregarChatPedido())
+                    .subscribe();
+            }catch(e){}
+            clearInterval(chatPoll); chatPoll = setInterval(carregarChatPedido, 5000);
+            marcarPedidoVisto(id);
+        }
+        function fecharChatPedido(){
+            document.getElementById('chatModal').classList.add('hidden');
+            chatPedidoAtual = null; clearInterval(chatPoll);
+            if(chatCanal){ try{ _supabase.removeChannel(chatCanal); }catch(e){} chatCanal = null; }
+        }
+        async function carregarChatPedido(){
+            if(!chatPedidoAtual) return;
+            const box = document.getElementById('chatMensagens');
+            try{
+                const { data, error } = await _supabase.from('chat_messages').select('*')
+                    .eq('quote_request_id', chatPedidoAtual).order('created_at', { ascending:true }).limit(200);
+                if(error) throw error;
+                const msgs = data || [];
+                box.innerHTML = msgs.length ? msgs.map(m => {
+                    const meu = m.sender === 'profissional';
+                    return '<div class="flex ' + (meu ? 'justify-end' : 'justify-start') + '"><div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm ' + (meu ? 'bg-blue-600 text-white rounded-br-sm' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm') + '"><p class="whitespace-pre-wrap">' + esc(m.body) + '</p><p class="text-[10px] ' + (meu ? 'text-blue-200' : 'text-slate-400') + ' text-right pt-1">' + new Date(m.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) + '</p></div></div>';
+                }).join('') : '<p class="text-xs text-slate-600 text-center py-4">Nenhuma mensagem ainda. Mande a primeira — o cliente recebe o link da conversa ao pedir o orçamento.</p>';
+                box.scrollTop = box.scrollHeight;
+            }catch(e){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-4">Chat ainda não ativado. Rode o SQL do chat interno no Supabase.</p>'; }
+        }
+        function chatModelo(texto){ const i = document.getElementById('chatTexto'); i.value = texto; i.focus(); }
+        async function enviarChatPedido(){
+            const input = document.getElementById('chatTexto');
+            const texto = input.value.trim(); if(!texto || !chatPedidoAtual) return;
+            input.value = '';
+            const { error } = await _supabase.from('chat_messages').insert([{ quote_request_id: chatPedidoAtual, sender: 'profissional', body: texto }]);
+            if(error){ alert('Não foi possível enviar: ' + error.message); input.value = texto; return; }
+            carregarChatPedido();
+        }
+
         // ---------- PEDIDOS DE ORÇAMENTO RECEBIDOS ----------
         async function carregarPedidosOrcamento(){
             const box = document.getElementById('listaPedidosOrcamento'); if(!box || !currentUser) return;
@@ -3771,7 +3819,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 if(error) throw error;
                 const lista = data || [];
                 if(!lista.length){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2 bg-slate-50 border rounded-xl p-3">Nenhum pedido ainda. Quando alguém tocar em Pedir orçamento no seu perfil, aparece aqui.</p>'; return; }
-                box.innerHTML = lista.map(q => '<div class="bg-slate-50 border ' + (q.status === 'novo' ? 'border-blue-300' : 'border-slate-200') + ' rounded-xl p-3 text-xs space-y-2"><div class="flex justify-between gap-2"><span class="font-bold text-sm">' + esc(q.client_name || 'Cliente') + '</span><span class="font-bold ' + (q.status === 'novo' ? 'text-blue-700' : 'text-slate-600') + '">' + (q.status === 'novo' ? '● NOVO' : esc(q.status)) + '</span></div><p class="text-slate-700"><b>Serviço:</b> ' + esc(q.post_title || 'Pedido geral') + '</p><p class="text-slate-700 whitespace-pre-wrap">' + esc(q.note || '') + '</p>' + (q.photo_url ? '<img src="' + esc(q.photo_url) + '" class="w-full h-44 object-cover rounded-lg">' : '') + '<p class="text-slate-500">' + (q.created_at ? new Date(q.created_at).toLocaleString('pt-BR') : '') + (q.client_whatsapp ? ' • Whats: ' + esc(q.client_whatsapp) : '') + '</p><div class="flex gap-2">' + (q.client_whatsapp ? '<a href="https://wa.me/' + (function(n){ return (n.startsWith('55') && n.length > 11) ? n : '55' + n; })(String(q.client_whatsapp).replace(/\D/g,'')) + '?text=' + encodeURIComponent('Olá ' + (q.client_name || '') + ', recebi seu pedido de orçamento pelo ZapGarantia. Pode me passar mais detalhes do serviço?') + '" target="_blank" class="flex-1 text-center bg-emerald-600 text-white font-bold py-2 rounded-lg">Responder no WhatsApp</a>' : '') + '<button onclick="marcarPedidoVisto(\'' + esc(q.id) + '\')" class="flex-1 bg-slate-200 font-bold py-2 rounded-lg cursor-pointer">Marcar como visto</button></div></div>').join('');
+                box.innerHTML = lista.map(q => '<div class="bg-slate-50 border ' + (q.status === 'novo' ? 'border-blue-300' : 'border-slate-200') + ' rounded-xl p-3 text-xs space-y-2"><div class="flex justify-between gap-2"><span class="font-bold text-sm">' + esc(q.client_name || 'Cliente') + '</span><span class="font-bold ' + (q.status === 'novo' ? 'text-blue-700' : 'text-slate-600') + '">' + (q.status === 'novo' ? '● NOVO' : esc(q.status)) + '</span></div><p class="text-slate-700"><b>Serviço:</b> ' + esc(q.post_title || 'Pedido geral') + '</p><p class="text-slate-700 whitespace-pre-wrap">' + esc(q.note || '') + '</p>' + (q.photo_url ? '<img src="' + esc(q.photo_url) + '" class="w-full h-44 object-cover rounded-lg">' : '') + '<p class="text-slate-500">' + (q.created_at ? new Date(q.created_at).toLocaleString('pt-BR') : '') + (q.client_whatsapp ? ' • Whats: ' + esc(q.client_whatsapp) : '') + '</p><div class="flex gap-2">' + (q.client_whatsapp ? '<a href="https://wa.me/' + (function(n){ return (n.startsWith('55') && n.length > 11) ? n : '55' + n; })(String(q.client_whatsapp).replace(/\D/g,'')) + '?text=' + encodeURIComponent('Olá ' + (q.client_name || '') + ', recebi seu pedido de orçamento pelo ZapGarantia. Pode me passar mais detalhes do serviço?') + '" target="_blank" class="flex-1 text-center bg-emerald-600 text-white font-bold py-2 rounded-lg">Responder no WhatsApp</a>' : '') + '<button onclick="abrirChatPedido(\'' + esc(q.id) + '\',\'' + esc(q.client_name || 'Cliente') + '\',\'' + esc(q.client_whatsapp || '') + '\')" class="flex-1 bg-blue-600 text-white font-bold py-2 rounded-lg cursor-pointer">💬 Conversar</button>' + (q.client_whatsapp ? '<a href="tel:+55' + String(q.client_whatsapp).replace(/\D/g,'') + '" class="flex-1 text-center bg-slate-800 text-white font-bold py-2 rounded-lg">📞 Ligar</a>' : '') + '<button onclick="marcarPedidoVisto(\'' + esc(q.id) + '\')" class="flex-1 bg-slate-200 font-bold py-2 rounded-lg cursor-pointer">Visto</button></div></div>').join('');
             }catch(e){ box.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">Ainda não carregou. Rode o SQL dos pedidos de orçamento primeiro.</p>'; }
         }
         async function marcarPedidoVisto(id){
@@ -4050,5 +4098,25 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         };
     </script>
 <script src="imagens.js"></script>
-<script src="fotos-todas.js"></script></body>
+<script src="fotos-todas.js"></script>
+        <!-- CHAT INTERNO COM O CLIENTE -->
+        <div id="chatModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-xl flex flex-col" style="height:85vh">
+                <div class="bg-blue-700 text-white p-4 rounded-t-3xl flex justify-between items-center">
+                    <div><p class="font-black text-sm" id="chatTitulo">Conversa</p><p class="text-[11px] text-blue-100">Chat ao vivo no ZapGarantia · o combinado fica registrado</p></div>
+                    <button onclick="fecharChatPedido()" class="bg-white/20 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Fechar</button>
+                </div>
+                <div id="chatMensagens" class="flex-1 overflow-y-auto p-3 space-y-2 bg-slate-100"></div>
+                <div class="p-2 flex gap-1.5 flex-wrap bg-white border-t border-slate-100">
+                    <button onclick="chatModelo('Olá! Recebi seu pedido. Consigo te passar o orçamento por aqui mesmo.')" class="text-[11px] bg-slate-100 font-semibold px-2.5 py-1.5 rounded-full cursor-pointer">Recebi seu pedido</button>
+                    <button onclick="chatModelo('Posso fazer uma visita para avaliar? Qual o melhor dia e horário?')" class="text-[11px] bg-slate-100 font-semibold px-2.5 py-1.5 rounded-full cursor-pointer">Agendar visita</button>
+                    <button onclick="chatModelo('Te mando o orçamento aqui no ZapGarantia para você assinar no celular, com termo de garantia em PDF.')" class="text-[11px] bg-slate-100 font-semibold px-2.5 py-1.5 rounded-full cursor-pointer">Vou mandar o orçamento</button>
+                </div>
+                <div class="p-3 bg-white border-t border-slate-200 flex gap-2 rounded-b-3xl">
+                    <input id="chatTexto" placeholder="Escreva sua mensagem..." maxlength="2000" class="flex-1 px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none" onkeydown="if(event.key==='Enter') enviarChatPedido()">
+                    <button onclick="enviarChatPedido()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 rounded-xl text-sm cursor-pointer">Enviar</button>
+                </div>
+            </div>
+        </div>
+</body>
 </html>

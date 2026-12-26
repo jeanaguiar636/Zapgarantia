@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conversa - ZapGarantia</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col">
+<header class="bg-blue-700 text-white p-4 shadow">
+  <h1 class="font-black text-base" id="titulo">Conversa no ZapGarantia</h1>
+  <p class="text-xs text-blue-100" id="subtitulo">Carregando...</p>
+</header>
+<main class="flex-1 w-full max-w-xl mx-auto p-3 space-y-2 overflow-y-auto" id="mensagens">
+  <p class="text-xs text-slate-600 text-center py-4">Carregando conversa...</p>
+</main>
+<footer class="w-full max-w-xl mx-auto p-3 bg-white border-t border-slate-200">
+  <div class="flex gap-2">
+    <input id="texto" placeholder="Escreva sua mensagem..." maxlength="2000"
+      class="flex-1 px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none"
+      onkeydown="if(event.key==='Enter') enviar()">
+    <button onclick="enviar()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 rounded-xl text-sm cursor-pointer">Enviar</button>
+  </div>
+  <p class="text-[11px] text-slate-500 text-center pt-2">Guarde este link: é a sua conversa com o profissional no ZapGarantia. O combinado aqui fica registrado.</p>
+</footer>
+<script>
+const SUPABASE_URL = "https://gktfwlhvdnsezqcpjrpf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_haJ8eg8OciGN6cK8GGg3ig_bGOKUAud";
+const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const params = new URLSearchParams(location.search);
+const QUOTE = params.get('q'), TOKEN = params.get('t');
+let ultimoTotal = -1;
+
+async function carregar(){
+  const box = document.getElementById('mensagens');
+  if(!QUOTE || !TOKEN){ box.innerHTML = '<p class="text-sm text-slate-700 text-center py-6">Link de conversa incompleto. Peça o link de novo ao profissional.</p>'; return; }
+  try{
+    const { data, error } = await _supabase.rpc('chat_client_thread', { p_quote: QUOTE, p_token: TOKEN });
+    if(error || !data){ box.innerHTML = '<p class="text-sm text-slate-700 text-center py-6">Conversa não encontrada. Confira o link.</p>'; return; }
+    document.getElementById('titulo').textContent = 'Conversa com ' + (data.profissional || 'o profissional');
+    document.getElementById('subtitulo').textContent = [data.profissao, data.servico].filter(Boolean).join(' · ') || 'ZapGarantia';
+    const msgs = data.mensagens || [];
+    if(msgs.length === ultimoTotal) return;
+    ultimoTotal = msgs.length;
+    box.innerHTML = (data.pedido ? '<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900"><b>Seu pedido:</b> ' + esc(data.pedido) + '</div>' : '')
+      + (msgs.length ? msgs.map(m => {
+          const meu = m.sender === 'cliente';
+          return '<div class="flex ' + (meu ? 'justify-end' : 'justify-start') + '"><div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm ' + (meu ? 'bg-blue-600 text-white rounded-br-sm' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm') + '">'
+            + '<p class="whitespace-pre-wrap">' + esc(m.body) + '</p>'
+            + '<p class="text-[10px] ' + (meu ? 'text-blue-200' : 'text-slate-400') + ' text-right pt-1">' + new Date(m.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) + '</p></div></div>';
+        }).join('')
+      : '<p class="text-xs text-slate-600 text-center py-4">Nenhuma mensagem ainda. Escreva a primeira abaixo — o profissional responde aqui.</p>');
+    window.scrollTo(0, document.body.scrollHeight);
+  }catch(e){}
+}
+async function enviar(){
+  const input = document.getElementById('texto');
+  const texto = input.value.trim(); if(!texto) return;
+  input.value = '';
+  try{
+    const { data, error } = await _supabase.rpc('chat_client_send', { p_quote: QUOTE, p_token: TOKEN, p_body: texto });
+    if(error || (data && !data.ok)){ alert((data && data.erro) || 'Não foi possível enviar. Tente de novo.'); input.value = texto; return; }
+    ultimoTotal = -1; carregar();
+  }catch(e){ alert('Não foi possível enviar. Confira a internet.'); input.value = texto; }
+}
+carregar();
+setInterval(carregar, 4000);
+</script>
+</body>
+</html>

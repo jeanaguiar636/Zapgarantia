@@ -197,6 +197,7 @@
       <div id="orcSucesso" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2 text-center">
         <p class="font-black text-emerald-800 text-sm">✅ Pedido enviado!</p>
         <p class="text-xs text-emerald-900">Quer resposta mais rápida? Avise o profissional no WhatsApp agora:</p>
+        <a id="orcSucessoChat" href="#" target="_blank" class="hidden w-full bg-blue-600 text-white font-bold py-3 rounded-xl text-sm">💬 Conversar aqui no ZapGarantia</a>
         <a id="orcSucessoWhats" href="#" target="_blank" class="hidden w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm">💬 Avisar no WhatsApp agora</a>
       </div>
     </div>
@@ -589,7 +590,11 @@ async function enviarOrcamento(){
   // Tenta pegar quem está logado (se tiver), mas não trava quem não está logado - o pedido vai com nome + whats
   let solicitanteId = null;
   try{ const { data: { user } } = await _supabase.auth.getUser(); solicitanteId = user ? user.id : null; }catch(e){}
+  const pedidoId = (crypto.randomUUID ? crypto.randomUUID() : null);
+  const chatToken = (crypto.randomUUID ? crypto.randomUUID() : null);
   const { error } = await _supabase.from('quote_requests').insert([{
+    id: pedidoId,
+    chat_token: chatToken,
     professional_id: perfilAtual.id,
     post_id: orcamentoPostId || null,
     post_title: orcamentoPostTitulo || null,
@@ -603,6 +608,11 @@ async function enviarOrcamento(){
   btn.disabled = false; btn.textContent = 'Enviar pedido para o profissional';
   if(error){ alert('Não foi possível enviar: ' + error.message + ' - rode o SQL dos pedidos de orçamento primeiro.'); return; }
   const suc = document.getElementById('orcSucesso'); suc.classList.remove('hidden');
+  const btnChat = document.getElementById('orcSucessoChat');
+  if(pedidoId && chatToken){
+    btnChat.href = 'chat.html?q=' + pedidoId + '&t=' + chatToken;
+    btnChat.classList.remove('hidden');
+  } else { btnChat.classList.add('hidden'); }
   const btnW = document.getElementById('orcSucessoWhats');
   if(perfilAtual.whatsapp && perfilAtual.show_whatsapp !== false){
     const num = String(perfilAtual.whatsapp).replace(/\D/g,'');
