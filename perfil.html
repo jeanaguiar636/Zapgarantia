@@ -413,11 +413,21 @@ async function carregarPerfil(){
     const w=document.getElementById('btnWhats'); w.classList.remove('hidden'); w.href='https://wa.me/55'+String(data.whatsapp).replace(/\D/g,'');
   }
   if(data.profile_public !== true) document.getElementById('avisoPerfil').textContent='Este perfil está desligado pelo profissional.';
-  carregarServicos(data.id);
+  carregarServicos(data.id); carregarNivelZpay(data.id);
   carregarAvaliacoes(data.id);
   verificarLoginAvaliacao();
   carregarProfissoes();
   setTimeout(carregarBannerLojasPerfil, 600);   carregarContagensPerfil();
+}
+
+async function carregarNivelZpay(userId){
+  try{
+    const { data, error } = await _supabase.rpc('zpay_public_level', { p_user: userId });
+    if(error || !data || !data.nivel) return;
+    const medalha = { Bronze:'🥉', Prata:'🥈', Ouro:'🥇', Diamante:'💎' }[data.nivel] || '🪙';
+    const badge = document.getElementById('profissaoBadge');
+    if(badge) badge.innerHTML += ' <span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-bold">' + medalha + ' Profissional ' + esc(data.nivel) + ' no ZapGarantia</span>';
+  }catch(e){}
 }
 async function carregarServicos(userId){
   const box=document.getElementById('servicos');
