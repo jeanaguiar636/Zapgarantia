@@ -149,6 +149,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
         <!-- LANDING PAGE (visitante deslogado) -->
         <div id="view-landing" class="hidden space-y-5">
+            <section id="faixaAnuncio" class="hidden bg-blue-700 rounded-3xl shadow-sm p-5 space-y-2 text-white">
+                <p class="font-black text-lg">Veio do anúncio? 👋</p>
+                <p class="text-sm text-blue-50">Crie sua conta grátis de profissional em 1 minuto: orçamento assinado no celular do cliente, garantia em PDF e pedidos pela sua página.</p>
+                <button onclick="showAuth('register')" class="w-full bg-white text-blue-800 font-bold py-3 rounded-xl cursor-pointer">Criar minha conta grátis</button>
+            </section>
             <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 space-y-4">
                 <p class="inline-block bg-blue-50 text-blue-800 text-xs font-bold px-3 py-1 rounded-full">Para pintores, eletricistas, pedreiros, técnicos e outros profissionais</p>
                 <h1 class="text-3xl font-black text-slate-900 leading-tight">Orçamento combinado, cliente assinou, garantia registrada.</h1>
@@ -4190,5 +4195,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 </div>
             </div>
         </div>
+<script>
+(function(){try{var q=new URLSearchParams(location.search);if(q.get('utm_medium')==='paid'||q.get('utm_source')==='facebook'){var f=document.getElementById('faixaAnuncio');if(f)f.classList.remove('hidden');}}catch(e){}})();
+</script>
 </body>
 </html>
