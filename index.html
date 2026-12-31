@@ -455,27 +455,29 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             </div>
 
             <!-- ZPAY FASE 1 -->
-            <div id="zpayCard" class="hidden bg-gradient-to-r from-amber-500 to-yellow-400 rounded-2xl shadow-sm p-5 text-white space-y-2">
-                <div class="flex justify-between items-start">
+            <div id="zpayCard" class="hidden bg-gradient-to-r from-amber-500 to-yellow-400 rounded-2xl shadow-sm p-4 text-white space-y-2">
+                <div class="flex justify-between items-center">
                     <div>
-                        <p class="text-xs font-bold uppercase tracking-wide">🪙 Meu ZPay — pontos pra trocar no app</p>
-                        <p class="text-3xl font-black" id="zpaySaldo">0</p>
-                        <p class="text-xs font-semibold" id="zpayNivel">Nível Bronze</p>
+                        <p class="text-[11px] font-bold uppercase tracking-wide">🪙 Meu ZPay — pontos pra trocar no app</p>
+                        <p class="text-2xl font-black leading-tight" id="zpaySaldo">0</p>
+                        <p class="text-[11px] font-semibold" id="zpayNivel">Nível Bronze</p>
                     </div>
                     <button onclick="toggleZpayExtrato()" class="bg-white/25 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">Extrato</button>
                 </div>
-                <div class="bg-white/30 rounded-full h-2.5 overflow-hidden"><div id="zpayBarra" class="bg-white h-full rounded-full" style="width:0%"></div></div>
-                <p class="text-xs" id="zpayProximo"></p>
+                <div class="bg-white/30 rounded-full h-1.5 overflow-hidden"><div id="zpayBarra" class="bg-white h-full rounded-full" style="width:0%"></div></div>
+                <p class="text-[11px]" id="zpayProximo"></p>
                 <div id="zpayExtrato" class="hidden bg-white text-slate-800 rounded-xl p-3 text-xs space-y-1"></div>
-                
-                <div id="zpayMissoes" class="space-y-2 pt-1"></div>
-                <div class="grid grid-cols-2 gap-2 pt-1">
-                    <button onclick="resgatarZpay('orcamento_extra',200,'+1 orçamento no grátis')" class="bg-white text-amber-800 font-bold py-2.5 rounded-xl text-xs cursor-pointer">+1 orçamento<br>200 ZPay</button>
-                    <button onclick="resgatarZpay('destaque7',500,'Destaque na página por 7 dias')" class="bg-white text-amber-800 font-bold py-2.5 rounded-xl text-xs cursor-pointer">⭐ Destaque 7 dias<br>500 ZPay</button>
-                    <button onclick="resgatarZpay('pro7',1000,'7 dias de PRO grátis')" class="bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">7 dias de PRO<br>1.000 ZPay</button>
-                    <button onclick="resgatarZpay('pro30',3500,'30 dias de PRO grátis')" class="bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">30 dias de PRO<br>3.500 ZPay</button>
+                <button onclick="toggleZpayDetalhes()" class="w-full bg-white/20 font-bold text-xs py-2 rounded-lg cursor-pointer">🎯 Missões da semana e loja de trocas <span id="zpaySeta">▾</span></button>
+                <div id="zpayDetalhes" class="hidden space-y-2">
+                <div id="zpayMissoes" class="space-y-2"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="resgatarZpay('orcamento_extra',200,'+1 orçamento no grátis')" class="bg-white text-amber-800 font-bold py-2 rounded-xl text-xs cursor-pointer">+1 orçamento · 200</button>
+                    <button onclick="resgatarZpay('destaque7',500,'Destaque na página por 7 dias')" class="bg-white text-amber-800 font-bold py-2 rounded-xl text-xs cursor-pointer">⭐ Destaque 7 dias · 500</button>
+                    <button onclick="resgatarZpay('pro7',1000,'7 dias de PRO grátis')" class="bg-slate-900 text-white font-bold py-2 rounded-xl text-xs cursor-pointer">7 dias de PRO · 1.000</button>
+                    <button onclick="resgatarZpay('pro30',3500,'30 dias de PRO grátis')" class="bg-slate-900 text-white font-bold py-2 rounded-xl text-xs cursor-pointer">30 dias de PRO · 3.500</button>
                 </div>
-                <p class="text-[11px] leading-snug">Ganhe ZPay: perfil completo +50 · primeiro orçamento +100 · cliente assinou +50 · avaliação 5★ +30 · pedido pela sua página +40 · indicar profissional rende ZPay no seu link. Troque acima por orçamento extra, destaque e dias de PRO.</p>
+                <p class="text-[11px] leading-snug">Ganhe com perfil completo, orçamentos assinados, pedidos pela página e avaliações 5★. Troque por orçamento extra, destaque e dias de PRO.</p>
+                </div>
             </div>
 
             <!-- BANNER LOJAS PARCEIRAS - aparece só se admin ligou -->
@@ -3814,8 +3816,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                         : (completa
                             ? '<button onclick="resgatarMissaoZpay(\'' + esc(m.key) + '\')" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">Resgatar +' + esc(m.premio) + '</button>'
                             : '<span class="text-xs font-bold shrink-0">+' + esc(m.premio) + ' ZPay</span>');
-                    return '<div class="bg-white/20 rounded-xl p-3 space-y-1.5"><div class="flex justify-between items-center gap-2"><p class="text-xs font-bold">' + (icones[m.key]||'🎯') + ' ' + esc(m.titulo) + '</p>' + botao + '</div>'
-                        + '<div class="bg-white/30 rounded-full h-2 overflow-hidden"><div class="bg-white h-full rounded-full" style="width:' + pct + '%"></div></div>'
+                    return '<div class="bg-white/20 rounded-xl p-2.5 space-y-1"><div class="flex justify-between items-center gap-2"><p class="text-xs font-bold">' + (icones[m.key]||'🎯') + ' ' + esc(m.titulo) + '</p>' + botao + '</div>'
+                        + '<div class="bg-white/30 rounded-full h-1.5 overflow-hidden"><div class="bg-white h-full rounded-full" style="width:' + pct + '%"></div></div>'
                         + '<p class="text-[11px]">' + esc(m.progresso) + ' de ' + esc(m.meta) + '</p></div>';
                 }).join('');
             }catch(e){}
@@ -3838,6 +3840,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
             }catch(e){ alert('Não foi possível resgatar agora. Tente de novo em instantes.'); }
         }
         function toggleZpayExtrato(){ const ex = document.getElementById('zpayExtrato'); if(ex) ex.classList.toggle('hidden'); }
+        function toggleZpayDetalhes(){ const d = document.getElementById('zpayDetalhes'); if(!d) return; const abriu = d.classList.toggle('hidden') === false; const s = document.getElementById('zpaySeta'); if(s) s.textContent = abriu ? '▴' : '▾'; }
 
 
         // ---------- CHAT INTERNO COM O CLIENTE ----------
