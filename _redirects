@@ -1,0 +1,15 @@
+# Onda Correção 2 (auditoria 01/01/2027, achado B1): arquivos internos do projeto
+# NÃO podem ser baixados pelo site. O Cloudflare Pages serve a raiz do repo,
+# então estes caminhos respondem 404 de propósito.
+/worker.js /404.html 404
+/wrangler.toml /404.html 404
+/create-pix.ts /404.html 404
+/mp-webhook.ts /404.html 404
+/LEIA-ME.md /404.html 404
+/01-banco-rls.sql /404.html 404
+/02-corrigir-perfis.sql /404.html 404
+/03-link-assinatura.sql /404.html 404
+/04-admin.sql /404.html 404
+/05-video-link.sql /404.html 404
+/06-onda1-seguranca.sql /404.html 404
+/07-onda2-monetizacao.sql /404.html 404
