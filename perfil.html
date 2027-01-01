@@ -511,9 +511,6 @@ async function enviarAvaliacao(){
   if(!notaSel){ alert('Escolha de 1 a 5 estrelas.'); return; }
   const nome=(document.getElementById('avalNome').value||'').trim();
   if(!nome){ alert('Digite seu nome.'); return; }
-  const whatsDig = whats.replace(/\D/g,'');
-  if(whatsDig.length < 10 || whatsDig.length > 13){ alert('Digite seu WhatsApp com DDD, só números. É nele que o profissional responde.'); return; }
-  const bairro = (document.getElementById('orcBairro').value||'').trim();
   const comentario=(document.getElementById('avalComentario').value||'').trim();
   const { error } = await _supabase.from('professional_reviews').insert([{ professional_id: perfilAtual.id, client_name: nome, rating: notaSel, comment: comentario || null }]);
   if(error){ alert('Não foi possível enviar: '+error.message); return; }
@@ -571,6 +568,7 @@ async function enviarOrcamento(){
   if(!perfilAtual){ alert('Abra o perfil de um profissional.'); return; }
   const nome = (document.getElementById('orcNome').value||'').trim();
   const whats = (document.getElementById('orcWhats').value||'').trim();
+  const bairro = (document.getElementById('orcBairro').value||'').trim();
   const nota = (document.getElementById('orcNota').value||'').trim();
   if(!nome){ alert('Digite seu nome.'); return; }
   if(!nota){ alert('Escreva o que você precisa, com nota do serviço.'); return; }
